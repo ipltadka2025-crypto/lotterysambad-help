@@ -14,7 +14,11 @@ and is never written to disk or printed.
 
 Recommended token permissions:
   Account -> Cloudflare Pages -> Edit
-  Account -> Account Settings -> Read   (only needed to list accounts)
+  (some dashboards call this "Pages" or "Workers & Pages", and "Write")
+  Account -> Account Settings -> Read   (optional; only to list accounts)
+
+If the account cannot be listed, the script asks for the 32-character account
+ID instead.
 
 Requirements: Python 3.10+ and PyNaCl (pip install pynacl).
 """

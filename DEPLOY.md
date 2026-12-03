@@ -61,12 +61,12 @@ Cloudflare dashboard → **My Profile** → **API Tokens** → **Create Token** 
 
 | Permission | Value |
 | --- | --- |
-| Account → Cloudflare Pages | Edit |
-| Account → Account Settings | Read |
+| Account → Cloudflare Pages | Edit (newer dashboards may label it **Pages** or **Workers & Pages**, and **Write** instead of Edit) |
+| Account → Account Settings | Read (optional) |
 
-Set **Account resources** to include your account. `Account Settings → Read`
-lets the setup script find the account ID automatically; it can be left out if
-you pass the 32-character account ID manually.
+Set **Account resources** to include your account. The second permission is
+optional: without it the setup script cannot list accounts, so it will ask you
+to paste the 32-character account ID instead.
 
 If the automatic custom-domain request fails with a permission error, the token
 is fine for deployments — attach the domain in the dashboard as described

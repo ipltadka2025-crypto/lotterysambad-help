@@ -117,19 +117,20 @@ jobs:
           [ -z "$FTP_USERNAME" ] && missing="$missing FTP_USERNAME"
           [ -z "$FTP_PASSWORD" ] && missing="$missing FTP_PASSWORD"
           [ -z "$FTP_SERVER_DIR" ] && missing="$missing FTP_SERVER_DIR"
-          if [ -n "$missing" ]; then
-            echo "::warning::FTP deploy skipped. Missing repository secrets:$missing"
+
+          if [ -z "$missing" ]; then
+            echo "cPanel target: configured"
           else
-            echo "FTP deployment is fully configured."
+            echo "cPanel target: not configured (missing:$missing)"
           fi
 
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::warning::Cloudflare Pages deploy skipped. Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID."
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare Pages target: configured"
           else
-            echo "Cloudflare Pages deployment is fully configured."
+            echo "Cloudflare Pages target: not configured (missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID)"
           fi
 
-          if [ -n "$missing" ] && [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+          if [ -n "$missing" ] && { [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; }; then
             echo "::warning::No deploy target is configured; this run only builds and commits data."
           fi
 

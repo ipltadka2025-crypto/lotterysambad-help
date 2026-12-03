@@ -104,12 +104,20 @@ def choose_account(token: str, account_id: str | None) -> str:
             die("Cloudflare account ID must be 32 hexadecimal characters.")
         return account_id
 
-    accounts = cf_api("GET", "/accounts", token)
+    try:
+        accounts = cf_api("GET", "/accounts", token)
+    except SystemExit:
+        accounts = None
+
     if not isinstance(accounts, list) or not accounts:
-        die(
-            "No Cloudflare accounts found. Create a token with Account Settings "
-            "Read, or pass --account-id."
+        print(
+            "\nCould not list Cloudflare accounts automatically (the token may "
+            "lack Account Settings Read)."
         )
+        entered = input("Cloudflare account ID (32 hexadecimal characters): ").strip()
+        if not re.fullmatch(r"[0-9a-fA-F]{32}", entered):
+            die("Cloudflare account ID must be 32 hexadecimal characters.")
+        return entered
 
     if len(accounts) == 1:
         account = accounts[0]

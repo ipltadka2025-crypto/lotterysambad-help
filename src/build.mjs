@@ -385,8 +385,10 @@ AddDefaultCharset UTF-8
   RewriteRule ^ https://lotterysambad.help%{REQUEST_URI} [L,R=301]
 
   # http -> https on the canonical domain.
-  # If AutoSSL has not issued a certificate yet, comment this block out
-  # until https://lotterysambad.help loads without a warning.
+  # Cloudflare terminates TLS at the edge and may connect to the origin over
+  # HTTP (SSL mode "Flexible"). Redirecting those proxied requests again would
+  # create an infinite loop, so only redirect direct/origin requests.
+  RewriteCond %{HTTP:CF-Ray} ^$
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP_HOST} ^(www\.)?lotterysambad\.help$ [NC]
   RewriteRule ^ https://lotterysambad.help%{REQUEST_URI} [L,R=301]

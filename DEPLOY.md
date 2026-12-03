@@ -97,6 +97,19 @@ Optional repository **variables** (same screen → **Variables**):
 > workflow again. Plain FTP is less private; prefer FTPS when the host supports
 > it.
 
+### One-command setup (optional)
+
+Instead of adding the secrets through the GitHub UI, run:
+
+```bash
+python scripts/setup_ftp_secrets.py
+```
+
+The script asks for the FTP host, username, password and server directory,
+tests the connection, stores the four encrypted secrets, sets the three
+variables and starts the deploy workflow. The password is hidden while typing
+and is never written to disk or printed.
+
 ---
 
 ## 4. Run the first deploy
@@ -104,19 +117,20 @@ Optional repository **variables** (same screen → **Variables**):
 Repository → **Actions** → **Refresh results and deploy** → **Run workflow** →
 `main` → **Run workflow**.
 
-The first run uploads the full 76 MB site. Later runs upload only changed files
-(the action keeps a sync-state cache).
+The first run uploads the full site (685 files, about 80 MB uncompressed).
+Later runs upload only changed files (the action keeps a sync-state cache).
 
 Watch for these steps:
 
 - `Fetch results` — pulls the last 30 days from the feed.
 - `Verify against official gazettes` — OCR-checks recent draws.
 - `Generate result images and PDFs` — only changed dates are rebuilt.
-- `Build site` — writes `dist/` with 131 pages.
+- `Build site` — writes `dist/` with 133 pages.
 - `Deploy to cPanel` — FTP sync.
 - `Commit refreshed data` — persists verification state for the next run.
 
-If `Deploy to cPanel` is skipped, one of the three required secrets is missing.
+If `Deploy to cPanel` is skipped, one of the four required secrets is missing.
+The workflow logs a warning listing exactly which ones are missing.
 
 ---
 

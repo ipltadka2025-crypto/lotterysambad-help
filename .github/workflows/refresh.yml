@@ -37,6 +37,7 @@ jobs:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
       FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
       FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
 
     steps:
       - name: Check out repository
@@ -106,8 +107,22 @@ jobs:
         if: steps.decide.outputs.build == 'true'
         run: node pipeline/check_site.mjs
 
+      - name: Check deployment configuration
+        if: steps.decide.outputs.build == 'true'
+        run: |
+          missing=""
+          [ -z "$FTP_SERVER" ] && missing="$missing FTP_SERVER"
+          [ -z "$FTP_USERNAME" ] && missing="$missing FTP_USERNAME"
+          [ -z "$FTP_PASSWORD" ] && missing="$missing FTP_PASSWORD"
+          [ -z "$FTP_SERVER_DIR" ] && missing="$missing FTP_SERVER_DIR"
+          if [ -n "$missing" ]; then
+            echo "::warning::FTP deploy skipped. Missing repository secrets:$missing"
+          else
+            echo "FTP deployment is fully configured."
+          fi
+
       - name: Restore FTP sync state
-        if: steps.decide.outputs.build == 'true' && env.FTP_SERVER != '' && env.FTP_USERNAME != '' && env.FTP_PASSWORD != ''
+        if: steps.decide.outputs.build == 'true' && env.FTP_SERVER != '' && env.FTP_USERNAME != '' && env.FTP_PASSWORD != '' && env.FTP_SERVER_DIR != ''
         uses: actions/cache@v4
         with:
           path: .ftp-deploy-sync-state.json
@@ -116,7 +131,7 @@ jobs:
             ftp-state-
 
       - name: Deploy to cPanel
-        if: steps.decide.outputs.build == 'true' && env.FTP_SERVER != '' && env.FTP_USERNAME != '' && env.FTP_PASSWORD != ''
+        if: steps.decide.outputs.build == 'true' && env.FTP_SERVER != '' && env.FTP_USERNAME != '' && env.FTP_PASSWORD != '' && env.FTP_SERVER_DIR != ''
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -126,7 +141,7 @@ jobs:
           security: ${{ vars.FTP_SECURITY || 'loose' }}
           port: ${{ vars.FTP_PORT || '21' }}
           local-dir: ./dist/
-          server-dir: ${{ secrets.FTP_SERVER_DIR || 'public_html/' }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
           state-name: .ftp-deploy-sync-state.json
           dangerous-clean-slate: false
           log-level: standard

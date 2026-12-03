@@ -11,7 +11,8 @@ A fast, independent Lottery Sambad result archive for the **1 PM (Nagaland)**,
 
 **Production:** <https://lotterysambad.help>  
 **Deploy guide:** [DEPLOY.md](DEPLOY.md)  
-**One-command cPanel setup:** `python scripts/setup_ftp_secrets.py`
+**One-command cPanel setup:** `python scripts/setup_ftp_secrets.py`  
+(double-click `setup-deploy.cmd` on Windows)
 
 ---
 

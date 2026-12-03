@@ -105,6 +105,8 @@ Instead of adding the secrets through the GitHub UI, run:
 python scripts/setup_ftp_secrets.py
 ```
 
+On Windows, double-click `setup-deploy.cmd` instead.
+
 The script asks for the FTP host, username, password and server directory,
 tests the connection, stores the four encrypted secrets, sets the three
 variables and starts the deploy workflow. The password is hidden while typing

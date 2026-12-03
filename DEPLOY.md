@@ -19,22 +19,24 @@ Actions secrets.
 
 ---
 
-## 1. Push the project to GitHub
+## 1. GitHub repository
 
-Create an empty repository (private is fine; public gets unlimited Actions
-minutes) and push this folder:
+The project is already pushed to:
+
+<https://github.com/ipltadka2025-crypto/lotterysambad-help>
+
+The repository is **public**, so GitHub Actions minutes are unlimited. Pushing
+to `main` runs the workflow. It will build and QA the site but skip the FTP step
+until the secrets below are added.
+
+To push later changes from this folder:
 
 ```bash
 cd "D:/AI Websites/lotterysambad-help"
-git init -b main
 git add .
-git commit -m "LOTTERYSAMBAD.HELP: initial site and pipeline"
-git remote add origin https://github.com/YOUR-USER/lotterysambad-help.git
-git push -u origin main
+git commit -m "describe the change"
+git push
 ```
-
-The first push runs the workflow. It will build but skip the FTP step until the
-secrets below are added.
 
 ---
 

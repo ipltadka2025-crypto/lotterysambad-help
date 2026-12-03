@@ -1,0 +1,1539 @@
+import {
+  SITE,
+  SITE_NAME,
+  EMAIL,
+  SLOTS,
+  SLOT,
+  AMOUNTS,
+  PRIZE_ROWS,
+  index,
+  latest,
+  RECORDS,
+  LATEST_DATE,
+  LATEST_RECORD,
+  TODAY,
+  TODAY_RECORD,
+  ARCHIVE_DATES,
+  LAST7,
+  VERIFIED_TOTAL,
+  DRAW_TOTAL,
+  STATS,
+  esc,
+  attr,
+  displayName,
+  shortName,
+  ddmmyyyy,
+  prettyDate,
+  shortDate,
+  weekdayOf,
+  timeLabel,
+  isoAt,
+  pct,
+  canonical,
+  assetPaths,
+  slotStyle,
+  statusBadge,
+  hasFile,
+  icon,
+  layout,
+  breadcrumb,
+  ticker,
+  drawCard,
+  archiveChip,
+  archiveStrip,
+  downloadButtons,
+  shareButtons,
+  numberGrid,
+  prizeTable,
+  verificationBox,
+  drawDetail,
+  checkerForm,
+  faqList,
+  FAQ_ITEMS,
+} from "./site.mjs";
+
+/* ------------------------------------------------------------------ */
+/* shared page pieces                                                  */
+/* ------------------------------------------------------------------ */
+
+function pageHero({ eyebrow, title, lede, meta = "", actions = "" }) {
+  return `<section class="page-hero">
+    <div class="wrap">
+      ${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ""}
+      <h1>${title}</h1>
+      ${lede ? `<p>${lede}</p>` : ""}
+      ${meta ? `<div class="meta-row">${meta}</div>` : ""}
+      ${actions ? `<div class="hero-actions" style="margin-top:18px">${actions}</div>` : ""}
+    </div>
+  </section>`;
+}
+
+function dateNav(date) {
+  const i = ARCHIVE_DATES.indexOf(date);
+  const newer = i > 0 ? ARCHIVE_DATES[i - 1] : null;
+  const older = i >= 0 && i < ARCHIVE_DATES.length - 1 ? ARCHIVE_DATES[i + 1] : null;
+  return `<div class="date-nav">
+    ${newer ? `<a href="/results/${newer}/">${icon("chevronLeft")} ${shortDate(newer)}</a>` : ""}
+    <a href="/results/">All dates</a>
+    ${older ? `<a href="/results/${older}/">${shortDate(older)} ${icon("chevronRight")}</a>` : ""}
+  </div>`;
+}
+
+function stickySlots(date, activeSlot) {
+  return `<div class="sticky-nav" aria-label="Draw times">
+    ${SLOTS.map((s) => {
+      const has = RECORDS.get(date)?.slots?.[s];
+      const href = has ? `/result/${date}/${s}/` : `/results/${date}/#${s}`;
+      return `<a href="${href}"${s === activeSlot ? ' class="active"' : ""}${has ? "" : ' aria-disabled="true"'}>
+        <span class="dot" style="${slotStyle(s)}"></span>${SLOT[s].label}<span class="slot-state">· ${SLOT[s].state}</span>
+      </a>`;
+    }).join("")}
+    <a href="/results/${date}/">All draws<span class="slot-date">on ${shortDate(date)}</span></a>
+  </div>`;
+}
+
+function stepsGrid(steps) {
+  return `<div class="steps-grid">${steps
+    .map(
+      ([n, title, text], i) =>
+        `<div class="step"><span class="step-n">${i + 1}</span><h3>${title}</h3><p>${text}</p></div>`,
+    )
+    .join("")}</div>`;
+}
+
+function barRow(label, count, max, suffix = "") {
+  const w = max ? Math.max(2, Math.round((count / max) * 100)) : 0;
+  return `<div class="bar-row"><span class="n">${esc(label)}</span><div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div><span class="c">${count}${suffix}</span></div>`;
+}
+
+function homeJsonLd() {
+  const faq = FAQ_ITEMS.slice(0, 5).map(([q, a]) => ({
+    "@type": "Question",
+    name: q,
+    acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") },
+  }));
+  return [
+    {
+      "@type": "WebSite",
+      "@id": SITE + "/#website",
+      name: SITE_NAME,
+      url: SITE + "/",
+      description:
+        "Gazette-verified Lottery Sambad results for the 1 PM, 6 PM and 8 PM draws, with full prize tables, free images and PDFs.",
+      inLanguage: ["en-IN", "bn-IN"],
+      publisher: { "@id": SITE + "/#organization" },
+    },
+    {
+      "@type": "Organization",
+      "@id": SITE + "/#organization",
+      name: SITE_NAME,
+      url: SITE + "/",
+      logo: SITE + "/assets/icons/icon-512.png",
+      email: EMAIL,
+      description:
+        "Independent archive of Nagaland and Sikkim state lottery results, cross-checked against official gazettes.",
+    },
+    { "@type": "FAQPage", mainEntity: faq },
+  ];
+}
+
+/* ------------------------------------------------------------------ */
+/* home                                                                */
+/* ------------------------------------------------------------------ */
+
+export function homePage() {
+  const date = LATEST_DATE;
+  const record = RECORDS.get(date);
+  const isToday = date === TODAY;
+  const todaySlots = SLOTS.filter((s) => TODAY_RECORD?.slots?.[s]);
+  const verifiedToday = todaySlots.filter((s) => TODAY_RECORD.slots[s].verified).length;
+  const top = STATS.top4.slice(0, 6);
+  const max = top[0]?.count || 1;
+
+  const body = `
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="live-dot"></span> Lottery Sambad · ${esc(record.dateLabel)}</span>
+      <h1>Lottery Sambad result, <em>verified</em> before you share it.</h1>
+      <p class="lede">Today’s 1 PM, 6 PM and 8 PM winning numbers — cross-checked against the official Nagaland and Sikkim gazettes. Full prize tables, free result images and PDFs, and a ticket checker that covers the last 30 days.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#today">See today’s results ${icon("arrow")}</a>
+        <a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check my ticket</a>
+      </div>
+      ${ticker(date)}
+      <div class="countdown" data-countdown>
+        <span class="live-dot gold"></span>
+        <span data-countdown-text>Calculating the next draw…</span>
+      </div>
+      <div class="trust-row">
+        <span>${icon("shield")} Gazette cross-check</span>
+        <span>${icon("clock")} Published in minutes</span>
+        <span>${icon("download")} Free image & PDF</span>
+        <span>${icon("lock")} No signup, no payment</span>
+      </div>
+    </div>
+    <aside class="checker-card" aria-labelledby="home-checker-title">
+      <span class="eyebrow muted">Ticket checker</span>
+      <h2 id="home-checker-title">Did your number win?</h2>
+      <p class="sub">Enter your 5-digit ticket number and choose the draw. We check all five prize tiers in your browser.</p>
+      ${checkerForm({ id: "home-checker" })}
+    </aside>
+  </div>
+</section>
+
+<section class="section" id="today">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">${isToday ? "Today" : "Latest results"} · ${esc(record.weekday)}, ${esc(record.dateLabel)}</span>
+        <h2>Lottery Sambad result today — 1 PM, 6 PM &amp; 8 PM</h2>
+        <p>Three draws, three states of mind. Open any draw for the complete 2nd–5th prize tables, the official gazette link and a downloadable result card.</p>
+      </div>
+      <a class="link-arrow" href="/results/${date}/">Open the date page ${icon("arrow")}</a>
+    </div>
+    <div class="draw-grid">${SLOTS.map((s) => drawCard(date, s)).join("")}</div>
+    <div class="pill-row" style="margin-top:18px">
+      ${SLOTS.filter((s) => record.slots?.[s]).map((s) => `<a class="pill" href="/result/${date}/${s}/">Lottery Sambad ${SLOT[s].label} result ${isToday ? "today" : shortDate(date)}</a>`).join("")}
+    </div>
+    <div class="notice" style="margin-top:20px">
+      ${icon("info")}
+      <span><b>${todaySlots.length} of 3 results published</b> for ${esc(record.dateLabel)}${todaySlots.length ? `, ${verifiedToday} gazette-verified` : ""}. Missing draws are usually published 15–45 minutes after the draw time. This page refreshes automatically when a new result is available.</span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="archive">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Last 7 days</span>
+        <h2>Lottery Sambad old results</h2>
+        <p>Every date keeps the 1 PM, 6 PM and 8 PM draws together, with an image and PDF for each. The full archive covers 30 days.</p>
+      </div>
+      <a class="link-arrow" href="/results/">30-day archive ${icon("arrow")}</a>
+    </div>
+    ${archiveStrip(LAST7)}
+    <div class="archive-legend">
+      <span><i class="s1"></i> 1 PM published</span>
+      <span><i class="s6"></i> 6 PM published</span>
+      <span><i class="s8"></i> 8 PM published</span>
+      <span class="muted">Grey dot = result not published yet</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="why">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Why this archive</span>
+        <h2>Every number, checked twice.</h2>
+        <p>Lottery result sites are easy to copy and hard to trust. We show our work: the feed timestamp, the OCR cross-check counts, and a direct link to the official gazette on every draw.</p>
+      </div>
+    </div>
+    <div class="trust-grid">
+      <article class="trust-card">
+        <span class="ic">${icon("shield")}</span>
+        <h3>Gazette cross-check</h3>
+        <p>A draw is marked verified only when OCR finds the series, the first-prize number and at least 8 of the 10 second-prize numbers in the official PDF. We also publish the 4-digit match count. <a href="/about/#methodology">Read the methodology</a>.</p>
+      </article>
+      <article class="trust-card">
+        <span class="ic">${icon("clock")}</span>
+        <h3>Published in minutes</h3>
+        <p>The result feed is checked every few minutes during draw hours. The moment a draw appears, the page, image and PDF are generated. Official gazette verification follows automatically when the scanned PDF is uploaded.</p>
+      </article>
+      <article class="trust-card">
+        <span class="ic">${icon("download")}</span>
+        <h3>Free image &amp; PDF</h3>
+        <p>Every result has a high-resolution PNG, a print-ready PDF and a combined daily PDF. No login, no subscription, no payment. Each PDF carries a QR code back to the live result page so the numbers stay connected to the source.</p>
+      </article>
+    </div>
+    <div class="notice" style="margin-top:20px">
+      ${icon("alert")}
+      <span><b>Independent archive.</b> We are not affiliated with any state lottery and we do not sell tickets. Always confirm a prize with the <a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">Nagaland</a> or <a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">Sikkim</a> lottery department before paying anyone a fee.</span>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="stats">
+  <div class="wrap stats-teaser">
+    <div>
+      <span class="eyebrow">Last 30 days</span>
+      <h2>The numbers that keep showing up.</h2>
+      <p>We index every 3rd, 4th and 5th prize number across the archive. These are the most frequent last-4-digit endings. Frequency is not a prediction — every draw is independent — but it is a useful way to sanity-check a number you see shared online.</p>
+      <a class="btn btn-ghost" href="/statistics/">Explore all statistics ${icon("arrow")}</a>
+    </div>
+    <div class="panel" style="padding:24px">
+      <div class="bars">
+        ${top.map((t) => barRow(t.n, t.count, max)).join("")}
+      </div>
+      <p class="checker-note">Across ${STATS.numbers.toLocaleString("en-IN")} winning numbers from ${STATS.draws} draws. Updated with every build.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Ticket guide</span>
+        <h2>How to check your Lottery Sambad ticket</h2>
+        <p>Four steps, no agent, no fee. The same rules are printed on the back of every ticket and in the official gazette.</p>
+      </div>
+      <a class="link-arrow" href="/how-to-check/">Full guide ${icon("arrow")}</a>
+    </div>
+    ${stepsGrid([
+      ["Find your draw", "Match the draw time and date printed on your ticket to the 1 PM, 6 PM or 8 PM result.", "Open the result page for that date."],
+      ["Check the last 4 digits", "For 3rd, 4th and 5th prizes, only the last four digits of your ticket need to match.", "The first digit and series do not matter for these tiers."],
+      ["Check all 5 digits", "For the 2nd prize, all five digits must match. For the 1st prize, the series must match too.", "Other series on the same 5 digits win the consolation prize."],
+      ["Claim within 30 days", "Take the original ticket and ID to the official state lottery office. Never pay an agent to release a prize.", "Confirm the address with the official department."],
+    ])}
+  </div>
+</section>
+
+<section class="section section-alt" id="faq">
+  <div class="wrap faq">
+    <div>
+      <span class="eyebrow">Questions</span>
+      <h2>Lottery Sambad result FAQ</h2>
+      <p>Short answers to the questions people ask before trusting a result. The full FAQ covers verification, downloads, claims and corrections.</p>
+      <a class="btn btn-ghost" href="/faq/" style="margin-top:18px">Read all answers ${icon("arrow")}</a>
+    </div>
+    ${faqList(FAQ_ITEMS, { limit: 5 })}
+  </div>
+</section>`;
+
+  return layout({
+    title: "Lottery Sambad Result Today — 1 PM, 6 PM & 8 PM (Verified)",
+    description:
+      "Lottery Sambad results for today’s 1 PM Nagaland, 6 PM Sikkim and 8 PM Nagaland draws. Full winning numbers, ticket checker, result images and PDFs — cross-checked against the official gazette.",
+    path: "/",
+    body,
+    ogImage: "/assets/og/default.png",
+    jsonLd: homeJsonLd(),
+    preload: ["/assets/fonts/sora-latin.woff2", "/assets/fonts/fraunces-semibold.woff2"],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* date page                                                           */
+/* ------------------------------------------------------------------ */
+
+export function datePage(date) {
+  const record = RECORDS.get(date);
+  if (!record) return null;
+  const draws = SLOTS.filter((s) => record.slots[s]);
+  const verified = draws.filter((s) => record.slots[s].verified).length;
+  const a = assetPaths(date, draws[0] || "1pm");
+  const path = `/results/${date}/`;
+  const title = `Lottery Sambad Result ${record.dateShort} — 1 PM, 6 PM & 8 PM`;
+  const description = `Lottery Sambad results for ${record.dateLabel}: ${draws
+    .map((s) => `${SLOT[s].label} ${record.slots[s].series} ${record.slots[s].first}`)
+    .join(", ")}. Full prize tables, images and PDFs, with official gazette verification.`;
+
+  const body = `
+${breadcrumb([["/", "Home"], ["/results/", "Results"], [path, record.dateShort]])}
+${pageHero({
+  eyebrow: `Lottery Sambad · ${record.weekday}`,
+  title: `Lottery Sambad result — ${record.dateLabel}`,
+  lede: `All three draws for ${record.weekday}, ${record.dateLabel}. ${draws.length} of 3 results published, ${verified} gazette-verified. Open a draw for the full 2nd–5th prize tables, or download the combined daily PDF.`,
+  meta: `${draws.map((s) => statusBadge(record.slots[s])).join("")}<span>${icon("clock")} ${draws.length} of 3 draws published</span><span>${icon("shield")} ${verified} verified</span>`,
+  actions: `${hasFile(a.dailyPdf) ? `<a class="btn btn-primary" href="${a.dailyPdf}" download>${icon("layers")} Download all draws (PDF)</a>` : `<a class="btn btn-primary" href="${assetPaths(date, draws[0]).pdf}" download>${icon("pdf")} Download result PDF</a>`}<a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check a ticket</a>`,
+})}
+${stickySlots(date, "")}
+<div class="wrap">
+  ${draws.map((s) => drawDetail(date, s, record.slots[s])).join("")}
+  ${SLOTS.filter((s) => !record.slots[s])
+    .map(
+      (s) => `<section class="draw-section" id="${s}" style="${slotStyle(s)}">
+      <div class="draw-head"><span class="slot-badge">${SLOT[s].label}</span><div><h2>${SLOT[s].state} ${SLOT[s].label} draw</h2><p class="sub">${esc(record.dateLabel)} · ${esc(record.weekday)}</p></div>${statusBadge(null)}</div>
+      <div class="empty-state" style="margin-top:22px">This result has not been published yet. The draw is held at ${SLOT[s].time} IST and the result usually appears within 15–45 minutes. Refresh this page or check the <a href="/checker/" style="color:var(--gold)">ticket checker</a>.</div>
+    </section>`,
+    )
+    .join("")}
+  <div class="section-tight" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
+    ${dateNav(date)}
+    <a class="link-arrow" href="/results/">Back to the 30-day archive ${icon("arrow")}</a>
+  </div>
+</div>`;
+
+  return layout({
+    title,
+    description,
+    path,
+    body,
+    ogImage: draws[0] ? assetPaths(date, draws[0]).og : "/assets/og/default.png",
+    ogType: "article",
+    jsonLd: [
+      {
+        "@type": "CollectionPage",
+        "@id": canonical(path) + "#page",
+        name: `Lottery Sambad result ${record.dateLabel}`,
+        description,
+        url: canonical(path),
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE + "/" },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: draws.length,
+          itemListElement: draws.map((s, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: `${SLOT[s].label} — ${displayName(record.slots[s])}`,
+            url: canonical(`/result/${date}/${s}/`),
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "Results", item: SITE + "/results/" },
+          { "@type": "ListItem", position: 3, name: record.dateShort, item: canonical(path) },
+        ],
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* result page                                                         */
+/* ------------------------------------------------------------------ */
+
+export function resultPage(date, slot) {
+  const record = RECORDS.get(date);
+  const draw = record?.slots?.[slot];
+  if (!draw) return null;
+  const meta = SLOT[slot];
+  const path = `/result/${date}/${slot}/`;
+  const a = assetPaths(date, slot);
+  const verifiedText = draw.verified
+    ? `Verified ${timeLabel(draw.verifiedAt)}`
+    : "Gazette verification pending";
+  const title = `Lottery Sambad ${meta.label} Result ${record.dateShort} — ${shortName(draw)}`;
+  const description = `${displayName(draw)} ${meta.label} result for ${record.dateLabel}. Series ${draw.series}, first prize ${draw.first}. Full 2nd–5th prize numbers, result image, PDF and official gazette link.`;
+
+  const body = `
+${breadcrumb([
+  ["/", "Home"],
+  ["/results/", "Results"],
+  [`/results/${date}/`, record.dateShort],
+  [path, `${meta.label} result`],
+])}
+${pageHero({
+  eyebrow: `${meta.state} State Lottery · ${meta.label} draw`,
+  title: `${displayName(draw)} result — ${record.dateLabel}`,
+  lede: `${meta.label} draw held on ${record.weekday}, ${record.dateLabel}. Series <strong class="paper">${esc(draw.series)}</strong>, first prize <strong class="paper">${esc(draw.first)}</strong>. Every number below is transcribed from the result feed and cross-checked against the official gazette.`,
+  meta: `${statusBadge(draw)}<span>${icon("clock")} ${verifiedText}</span><span>${icon("ticket")} Draw ${esc(draw.drawNumber)}</span><span>${icon("globe")} ${meta.state}</span>`,
+  actions: `<a class="btn btn-primary" href="${a.png}" download>${icon("image")} Download result image</a><a class="btn btn-ghost" href="${a.pdf}" download>${icon("pdf")} Download PDF</a>`,
+})}
+${stickySlots(date, slot)}
+<div class="wrap">
+  ${drawDetail(date, slot, draw, { showHead: false })}
+
+  <section class="section-tight">
+    <div class="two-col">
+      <div class="prose">
+        <h2>How to check this ${meta.label} result</h2>
+        <p>Your ticket has a five-digit number and a three-character series. The prize tier depends on how many digits match — not on the order of the numbers on your ticket.</p>
+        <ol>
+          <li><strong>1st prize:</strong> all five digits and the exact series must match. The consolation prize is paid on the same five digits in every other series.</li>
+          <li><strong>2nd prize:</strong> all five digits must match, in any series.</li>
+          <li><strong>3rd, 4th and 5th prizes:</strong> only the last four digits need to match, in any series.</li>
+        </ol>
+        <p>Tap any number on this page to copy it. To check a ticket automatically, use the <a href="/checker/">Lottery Sambad ticket checker</a> — it compares all five tiers and adds up every match.</p>
+        <h3>Claim window</h3>
+        <p>The gazette states that claims must be submitted within <strong>30 days</strong> of the draw. Take the original ticket and a government ID to the official state lottery office. Never pay an agent, “release fee” or courier charge to receive a prize.</p>
+        <div class="callout warn"><b>Independent archive.</b> This page is not an official lottery website. Confirm the winning numbers with the <a href="${draw.officialPdf || (meta.state === "Sikkim" ? "https://www.sikkimlotteries.com/" : "https://nagalandlotteries.com/")}" target="_blank" rel="noopener nofollow">official gazette</a> before making a claim.</div>
+        <h2>Prize structure</h2>
+        ${prizeTable()}
+      </div>
+      <aside class="side-stack">
+        <div class="side-card">
+          <h3>${icon("calendar")} Same day</h3>
+          <div class="history-list">
+            ${SLOTS.map((s) => {
+              const d = record.slots[s];
+              const href = d ? `/result/${date}/${s}/` : `/results/${date}/#${s}`;
+              return `<a class="history-row" href="${href}"${s === slot ? ' style="border-color:rgba(233,185,73,.35)"' : ""}>
+                <span style="width:46px;color:var(--${s})">${SLOT[s].label}</span>
+                ${d ? `<span class="mono">${esc(d.series)} ${esc(d.first)}</span><b>${d.verified ? "✓" : "…"}</b>` : `<span>Awaited</span><b>—</b>`}
+              </a>`;
+            }).join("")}
+          </div>
+          <a class="btn btn-ghost btn-small btn-block" href="/results/${date}/" style="margin-top:12px">All draws on ${shortDate(date)}</a>
+        </div>
+        <div class="side-card">
+          <h3>${icon("calendar")} Archive</h3>
+          <p class="checker-note" style="margin:0 0 10px">Every result from the last 30 days, with image and PDF downloads.</p>
+          <a class="btn btn-ghost btn-small btn-block" href="/results/">Open the archive</a>
+        </div>
+        <div class="side-card">
+          <h3>${icon("chart")} Number stats</h3>
+          <p class="checker-note" style="margin:0 0 10px">See how often your last four digits have appeared across the archive.</p>
+          <a class="btn btn-ghost btn-small btn-block" href="/statistics/">Explore statistics</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="section-head" style="margin-bottom:16px">
+      <div><span class="eyebrow">Keep going</span><h2 style="font-size:28px">Other draws on ${shortDate(date)}</h2></div>
+      <a class="link-arrow" href="/results/">30-day archive ${icon("arrow")}</a>
+    </div>
+    <div class="draw-grid">
+      ${SLOTS.filter((s) => s !== slot)
+        .map((s) => drawCard(date, s))
+        .join("")}
+    </div>
+  </section>
+
+  <div class="section-tight" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
+    ${dateNav(date)}
+    <a class="link-arrow" href="/results/${date}/">All draws on ${shortDate(date)} ${icon("arrow")}</a>
+  </div>
+</div>`;
+
+  return layout({
+    title,
+    description,
+    path,
+    body,
+    ogImage: a.og,
+    ogType: "article",
+    jsonLd: [
+      {
+        "@type": "NewsArticle",
+        "@id": canonical(path) + "#article",
+        headline: `${displayName(draw)} ${meta.label} result — ${record.dateLabel}`,
+        description,
+        image: [SITE + a.og, SITE + a.png],
+        datePublished: isoAt(date, slot === "1pm" ? "13:30" : slot === "6pm" ? "18:30" : "20:30"),
+        dateModified: draw.verifiedAt || draw.verification?.checkedAt || record.generatedAt,
+        author: { "@type": "Organization", name: SITE_NAME, url: SITE + "/" },
+        publisher: {
+          "@type": "Organization",
+          name: SITE_NAME,
+          logo: { "@type": "ImageObject", url: SITE + "/assets/icons/icon-512.png" },
+        },
+        mainEntityOfPage: { "@type": "WebPage", "@id": canonical(path) },
+        articleSection: "Lottery Results",
+        inLanguage: "en-IN",
+        isAccessibleForFree: true,
+        about: { "@type": "Thing", name: `${meta.state} State Lottery` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "Results", item: SITE + "/results/" },
+          { "@type": "ListItem", position: 3, name: record.dateShort, item: canonical(`/results/${date}/`) },
+          { "@type": "ListItem", position: 4, name: `${meta.label} result`, item: canonical(path) },
+        ],
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* archive                                                             */
+/* ------------------------------------------------------------------ */
+
+export function archivePage() {
+  const groups = new Map();
+  for (const date of ARCHIVE_DATES) {
+    const key = new Date(`${date}T12:00:00+05:30`).toLocaleDateString("en-IN", {
+      month: "long",
+      year: "numeric",
+    });
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(date);
+  }
+
+  const card = (date) => {
+    const record = RECORDS.get(date);
+    if (!record) return "";
+    const rows = SLOTS.map((s) => {
+      const d = record.slots[s];
+      if (!d) {
+        return `<div class="slot-row missing" data-slot-row="${s}" style="${slotStyle(s)}"><span class="s-label"><i></i>${SLOT[s].label}</span><span class="s-num">Awaited</span><span class="s-dl"><a href="/results/${date}/#${s}" aria-label="Open date page">${icon("clock")}</a></span></div>`;
+      }
+      const a = assetPaths(date, s);
+      return `<div class="slot-row" data-slot-row="${s}" style="${slotStyle(s)}">
+        <span class="s-label"><i></i>${SLOT[s].label}</span>
+        <a class="s-num" href="/result/${date}/${s}/" title="${esc(displayName(d))}">${esc(d.series)} ${esc(d.first)}</a>
+        <span class="s-dl">
+          <a href="${a.png}" download aria-label="Download ${SLOT[s].label} image">${icon("image")}</a>
+          <a href="${a.pdf}" download aria-label="Download ${SLOT[s].label} PDF">${icon("pdf")}</a>
+        </span>
+      </div>`;
+    }).join("");
+    return `<article class="archive-card" data-archive-card data-slots="${Object.keys(record.slots).join(" ")}">
+      <div class="archive-card-head"><a href="/results/${date}/"><b>${shortDate(date)}</b></a><span>${record.weekday.slice(0, 3)} · ${record.slotCount}/3</span></div>
+      ${rows}
+    </article>`;
+  };
+
+  const body = `
+${breadcrumb([["/", "Home"], ["/results/", "30-day archive"]])}
+${pageHero({
+  eyebrow: "Lottery Sambad old results",
+  title: "Lottery Sambad old results — 30-day archive",
+  lede: "Every draw from the last 30 days, grouped by date. Open a date for all three draws, or download an individual result image/PDF directly from the list below. All times are IST.",
+  meta: `<span>${icon("calendar")} ${ARCHIVE_DATES.length} dates</span><span>${icon("ticket")} ${DRAW_TOTAL} draws</span><span>${icon("shield")} ${VERIFIED_TOTAL} verified</span>`,
+})}
+<div class="wrap">
+  <div class="archive-toolbar" data-archive-toolbar>
+    <div class="segmented" role="group" aria-label="Filter by draw time">
+      <button type="button" class="active" data-filter="all">All draws</button>
+      ${SLOTS.map((s) => `<button type="button" data-filter="${s}">${SLOT[s].label}</button>`).join("")}
+    </div>
+    <div class="date-jump">
+      <label class="sr-only" for="date-jump">Jump to a date</label>
+      <input id="date-jump" type="date" min="${ARCHIVE_DATES[ARCHIVE_DATES.length - 1]}" max="${ARCHIVE_DATES[0]}" data-date-jump>
+      <button class="btn btn-ghost btn-small" type="button" data-date-go>Go</button>
+    </div>
+  </div>
+  <p class="checker-note" style="margin-top:10px">Use the filter to show only 1 PM, 6 PM or 8 PM results. The archive keeps a rolling 30 days — older dates are removed automatically.</p>
+  ${[...groups.entries()]
+    .map(
+      ([month, dates]) => `<section class="archive-month" data-archive-month>
+      <h2>${esc(month)}</h2>
+      <div class="archive-grid">${dates.map(card).join("")}</div>
+    </section>`,
+    )
+    .join("")}
+  <div class="section-tight">
+    <div class="notice">${icon("info")}<span>Looking for today’s result? <a href="/">Open the live homepage</a>. Need to check a ticket? The <a href="/checker/">ticket checker</a> covers every date in this archive.</span></div>
+  </div>
+</div>`;
+
+  return layout({
+    title: "Lottery Sambad Old Results — 30-Day Archive (1 PM, 6 PM, 8 PM)",
+    description:
+      "Browse Lottery Sambad old results for the last 30 days. Every date includes the 1 PM, 6 PM and 8 PM draws with full numbers, result images and PDF downloads.",
+    path: "/results/",
+    body,
+    jsonLd: [
+      {
+        "@type": "CollectionPage",
+        "@id": SITE + "/results/#page",
+        name: "Lottery Sambad old results — 30-day archive",
+        url: SITE + "/results/",
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE + "/" },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: ARCHIVE_DATES.length,
+          itemListElement: ARCHIVE_DATES.map((date, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: `Lottery Sambad results ${shortDate(date)}`,
+            url: canonical(`/results/${date}/`),
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "30-day archive", item: SITE + "/results/" },
+        ],
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* checker                                                             */
+/* ------------------------------------------------------------------ */
+
+export function checkerPage() {
+  const body = `
+${breadcrumb([["/", "Home"], ["/checker/", "Ticket checker"]])}
+${pageHero({
+  eyebrow: "Free · No signup · Last 30 days",
+  title: "Lottery Sambad ticket checker",
+  lede: "Enter your ticket number and choose the draw. The checker compares all five prize tiers, adds up every match, and tells you exactly which prize you won — in your browser, without uploading your ticket.",
+  meta: `<span>${icon("lock")} Runs locally</span><span>${icon("clock")} Instant result</span><span>${icon("calendar")} 30-day archive</span>`,
+})}
+<div class="wrap">
+  <div class="checker-page">
+    <div>
+      <div class="checker-panel">
+        <div class="mode-toggle" role="group" aria-label="Check mode">
+          <button type="button" class="active" data-mode="single">Single ticket</button>
+          <button type="button" data-mode="saved">Saved tickets</button>
+        </div>
+        ${checkerForm({ id: "checker-page" })}
+        <div class="check-results" data-check-results></div>
+      </div>
+
+      <section class="section-tight">
+        <div class="section-head" style="margin-bottom:16px"><div><span class="eyebrow">The rules</span><h2 style="font-size:28px">How the prize tiers match</h2></div></div>
+        ${prizeTable()}
+        <p class="checker-note" style="margin-top:10px">A single ticket can match more than one tier. The checker adds every match. The 1st prize needs the exact series; the same five digits in another series win the ₹1,000 consolation prize.</p>
+      </section>
+
+      <section class="section-tight">
+        <div class="section-head" style="margin-bottom:16px"><div><span class="eyebrow">Good to know</span><h2 style="font-size:28px">Before you claim</h2></div></div>
+        ${stepsGrid([
+          ["Keep the original ticket", "A photo or screenshot is not enough. The physical ticket is the claim instrument.", "Sign the back of the ticket and store it safely."],
+          ["Check the claim window", "Claims must be submitted within 30 days of the draw, as printed on the gazette.", "Weekends and public holidays can affect the deadline."],
+          ["Go to the official office", "Claims are handled by the state lottery department, not by this website or any agent.", "Carry a government photo ID and the ticket."],
+          ["Never pay a fee", "No genuine prize requires an advance payment, courier charge or “tax clearance” via a stranger.", "Report suspicious calls to the official department."],
+        ])}
+      </section>
+
+      <section class="section-tight">
+        <div class="section-head" style="margin-bottom:16px"><div><span class="eyebrow">Questions</span><h2 style="font-size:28px">Ticket checker FAQ</h2></div></div>
+        ${faqList(
+          [
+            FAQ_ITEMS[4],
+            [
+              "Does the checker store my ticket number?",
+              "No. The comparison runs in your browser. If you choose to save a ticket, it is stored in your browser’s localStorage on your own device and is never sent to our server. Clearing your browser data removes it.",
+            ],
+            FAQ_ITEMS[7],
+            [
+              "Why does the checker say “result not published”?",
+              "The draw may not have been held yet, or the result feed may still be updating. The 1 PM, 6 PM and 8 PM draws usually appear within 15–45 minutes. Try the date page or refresh after a few minutes.",
+            ],
+          ],
+          { limit: 4 },
+        )}
+      </section>
+    </div>
+    <aside class="side-stack">
+      <div class="side-card">
+        <h3>${icon("ticket")} Saved tickets</h3>
+        <div class="saved-tickets" data-saved-tickets></div>
+        <p class="checker-note" style="margin-top:10px">Saved only on this device. Up to 12 tickets.</p>
+      </div>
+      <div class="side-card">
+        <h3>${icon("shield")} Fair check</h3>
+        <p class="checker-note" style="margin:0">The checker uses the same verified numbers shown on the result pages. It does not predict, generate or sell numbers.</p>
+        <a class="btn btn-ghost btn-small btn-block" href="/how-to-check/" style="margin-top:12px">Read the full guide</a>
+      </div>
+      <div class="side-card">
+        <h3>${icon("calendar")} Latest draw</h3>
+        <p class="checker-note" style="margin:0 0 10px">${esc(LATEST_RECORD.dateLabel)} · ${LATEST_RECORD.slotCount} of 3 results published.</p>
+        <a class="btn btn-ghost btn-small btn-block" href="/results/${LATEST_DATE}/">Open ${shortDate(LATEST_DATE)}</a>
+      </div>
+    </aside>
+  </div>
+</div>`;
+
+  return layout({
+    title: "Lottery Sambad Ticket Checker — Check 1 PM, 6 PM & 8 PM Results",
+    description:
+      "Free Lottery Sambad ticket checker for the last 30 days. Enter your 5-digit number and series to check the 1st, 2nd, 3rd, 4th, 5th and consolation prizes instantly — no signup, no upload.",
+    path: "/checker/",
+    body,
+    jsonLd: [
+      {
+        "@type": "WebApplication",
+        name: "Lottery Sambad Ticket Checker",
+        url: SITE + "/checker/",
+        applicationCategory: "UtilitiesApplication",
+        operatingSystem: "Any",
+        browserRequirements: "Requires JavaScript",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        description:
+          "Check a Lottery Sambad ticket against the 1 PM, 6 PM and 8 PM results from the last 30 days.",
+        publisher: { "@type": "Organization", name: SITE_NAME, url: SITE + "/" },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "Ticket checker", item: SITE + "/checker/" },
+        ],
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* statistics                                                          */
+/* ------------------------------------------------------------------ */
+
+export function statisticsPage() {
+  const top = STATS.top4;
+  const max = top[0]?.count || 1;
+  const digitMax = Math.max(...STATS.lastDigit, 1);
+  const unique4 = Object.keys(STATS.four).length;
+  const unique5 = Object.keys(STATS.five).length;
+
+  const body = `
+${breadcrumb([["/", "Home"], ["/statistics/", "Number statistics"]])}
+${pageHero({
+  eyebrow: "Last 30 days · 3 draws a day",
+  title: "Lottery Sambad number statistics",
+  lede: "Every winning number in the archive, indexed. Search your last four digits, see the most frequent endings, and understand how the 1st-prize final digit is distributed. These are descriptive statistics, not predictions.",
+  meta: `<span>${icon("chart")} ${STATS.numbers.toLocaleString("en-IN")} winning numbers</span><span>${icon("ticket")} ${STATS.draws} draws</span><span>${icon("shield")} ${STATS.verified} verified</span>`,
+})}
+<div class="wrap">
+  <div class="stat-cards">
+    <div class="stat-card"><div class="k">Draws indexed</div><div class="v">${STATS.draws}</div><div class="s">1 PM · 6 PM · 8 PM</div></div>
+    <div class="stat-card"><div class="k">Winning numbers</div><div class="v">${STATS.numbers.toLocaleString("en-IN")}</div><div class="s">2nd to 5th prizes</div></div>
+    <div class="stat-card"><div class="k">Unique 4-digit</div><div class="v">${unique4.toLocaleString("en-IN")}</div><div class="s">of 10,000 possible</div></div>
+    <div class="stat-card"><div class="k">Gazette verified</div><div class="v">${STATS.verified}<span style="font-size:16px;color:var(--muted)">/${STATS.draws}</span></div><div class="s">${pct(STATS.verified, STATS.draws)} of draws</div></div>
+  </div>
+
+  <section class="section-tight">
+    <div class="lookup-panel">
+      <h2>${icon("search")} Search a number</h2>
+      <p>Enter the last four digits of your ticket to see every 3rd, 4th or 5th prize match in the last 30 days. Enter all five digits to search 2nd prizes and 1st-prize numbers.</p>
+      <form class="input-row" data-number-search style="grid-template-columns:1fr auto;max-width:520px">
+        <div class="field">
+          <label class="sr-only" for="number-search">4 or 5 digit number</label>
+          <input class="input" id="number-search" name="number" inputmode="numeric" maxlength="5" pattern="[0-9]{4,5}" placeholder="e.g. 4823 or 81527" autocomplete="off">
+        </div>
+        <button class="btn btn-primary" type="submit">Search</button>
+      </form>
+      <div class="lookup-result" data-number-result role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <div class="two-col" style="grid-template-columns:1fr 1fr">
+    <section class="section-tight">
+      <div class="section-head" style="margin-bottom:14px"><div><span class="eyebrow">Frequency</span><h2 style="font-size:26px">Most frequent last-4 endings</h2></div></div>
+      <div class="panel" style="padding:20px">
+        <div class="bars">${top.map((t) => barRow(t.n, t.count, max)).join("")}</div>
+        <p class="checker-note">Counts include 3rd, 4th and 5th prize numbers. A number can appear more than once in the same draw.</p>
+      </div>
+    </section>
+    <section class="section-tight">
+      <div class="section-head" style="margin-bottom:14px"><div><span class="eyebrow">Distribution</span><h2 style="font-size:26px">1st prize final digit</h2></div></div>
+      <div class="panel" style="padding:20px">
+        <div class="bars">${STATS.lastDigit.map((c, d) => barRow(String(d), c, digitMax)).join("")}</div>
+        <p class="checker-note">Across ${STATS.draws} first prizes. With a small sample, some unevenness is normal — it is not a signal for the next draw.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="section-tight">
+    <div class="section-head" style="margin-bottom:14px"><div><span class="eyebrow">Coverage</span><h2 style="font-size:28px">Draws by time</h2></div></div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <table class="prize-table">
+        <thead><tr><th>Draw</th><th>State</th><th>Draws indexed</th><th>Gazette verified</th><th>Share</th></tr></thead>
+        <tbody>${SLOTS.map((s) => {
+          const c = STATS.slotCounts[s];
+          return `<tr><td><b>${SLOT[s].label}</b></td><td>${SLOT[s].state}</td><td>${c.draws}</td><td>${c.verified}</td><td>${pct(c.verified, c.draws)}</td></tr>`;
+        }).join("")}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="notice" style="margin:10px 0 30px">
+    ${icon("alert")}
+    <span><b>Statistics are not predictions.</b> Every lottery draw is independent. A number being “hot” or “due” does not change its probability. Use these pages to verify a result or understand the archive — not to choose a ticket. If gambling is causing harm, stop and seek support. 18+ only.</span>
+  </div>
+</div>`;
+
+  return layout({
+    title: "Lottery Sambad Number Statistics — Last 30 Days",
+    description:
+      "Search Lottery Sambad winning numbers and explore 30 days of statistics: most frequent last-4 endings, 1st-prize digit distribution and draw coverage. Free, no signup.",
+    path: "/statistics/",
+    body,
+    jsonLd: [
+      {
+        "@type": "Dataset",
+        name: "Lottery Sambad winning numbers — last 30 days",
+        description:
+          "Indexed 2nd–5th prize winning numbers from the Nagaland and Sikkim state lottery draws, with date and draw-time metadata.",
+        url: SITE + "/statistics/",
+        temporalCoverage: `${ARCHIVE_DATES[ARCHIVE_DATES.length - 1]}/${ARCHIVE_DATES[0]}`,
+        creator: { "@type": "Organization", name: SITE_NAME, url: SITE + "/" },
+        isAccessibleForFree: true,
+        license: SITE + "/terms/",
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "Number statistics", item: SITE + "/statistics/" },
+        ],
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* how to check                                                        */
+/* ------------------------------------------------------------------ */
+
+export function howToCheckPage() {
+  const body = `
+${breadcrumb([["/", "Home"], ["/how-to-check/", "How to check"]])}
+${pageHero({
+  eyebrow: "Step-by-step guide",
+  title: "How to check a Lottery Sambad ticket",
+  lede: "A clear, no-nonsense guide to reading the result, matching the prize tiers, and claiming a prize without paying an agent. The same rules apply to the Nagaland 1 PM, Sikkim 6 PM and Nagaland 8 PM draws.",
+  meta: `<span>${icon("clock")} 5 minute read</span><span>${icon("shield")} Official-source checked</span>`,
+  actions: `<a class="btn btn-primary" href="/checker/">${icon("ticket")} Check a ticket now</a><a class="btn btn-ghost" href="/results/">Browse the archive</a>`,
+})}
+<div class="wrap">
+  <div class="two-col">
+    <div class="prose">
+      <h2>1. Match the draw date and time</h2>
+      <p>Every Lottery Sambad ticket belongs to one draw: <strong>1 PM Nagaland</strong>, <strong>6 PM Sikkim</strong> or <strong>8 PM Nagaland</strong>. Start with the date and time printed on the ticket. A 6 PM number cannot win a 1 PM prize, even if the digits are identical.</p>
+      <p>Open the <a href="/results/">30-day archive</a>, choose the date, then open the correct draw. Each result page shows the draw number, series, first prize and the complete 2nd–5th prize tables.</p>
+
+      <h2>2. Read the prize tiers correctly</h2>
+      <p>The number of matching digits decides the tier. The position of the digits on your ticket does not matter — only the digits themselves.</p>
+      <table>
+        <thead><tr><th>Prize</th><th>What must match</th><th>Amount</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1st</strong></td><td>All 5 digits + the exact series</td><td>₹1,00,00,000</td></tr>
+          <tr><td><strong>Consolation</strong></td><td>Same 5 digits as the 1st prize, any other series</td><td>₹1,000</td></tr>
+          <tr><td><strong>2nd</strong></td><td>All 5 digits, any series</td><td>₹10,000</td></tr>
+          <tr><td><strong>3rd</strong></td><td>Last 4 digits, any series</td><td>₹500</td></tr>
+          <tr><td><strong>4th</strong></td><td>Last 4 digits, any series</td><td>₹250</td></tr>
+          <tr><td><strong>5th</strong></td><td>Last 4 digits, any series</td><td>₹120</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><b>Example.</b> If your ticket is <strong>48231</strong> and the 3rd prize list contains <strong>8231</strong>, you win ₹500 — even though the first digit is different. If the 2nd prize list contains <strong>48231</strong>, you win ₹10,000. If the 1st prize is <strong>48231</strong> in series <strong>64G</strong> and your series is <strong>64G</strong>, you win the 1st prize.</div>
+
+      <h2>3. Check every tier, not just the first prize</h2>
+      <p>Most shared result images show only the first prize. That is why people miss smaller wins. Check all five tiers on the result page, or use the <a href="/checker/">ticket checker</a>, which compares the 2nd, 3rd, 4th and 5th prize lists and adds up every match.</p>
+
+      <h2>4. Confirm with the official gazette</h2>
+      <p>Every result page links to the official scanned gazette. The gazette is the source of record. If our page and the gazette disagree, the gazette wins. Email <a href="mailto:${EMAIL}">${EMAIL}</a> with the date, draw time and number so we can correct the archive.</p>
+
+      <h2>5. Claim within 30 days</h2>
+      <p>The gazette states that claims must be submitted within <strong>30 days</strong> of the draw. The exact office and documents depend on the state:</p>
+      <ul>
+        <li><strong>Nagaland:</strong> Directorate of State Lotteries, Kohima. Confirm the current claim procedure at <a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">nagalandlotteries.com</a>.</li>
+        <li><strong>Sikkim:</strong> Sikkim State Lotteries. Confirm the current claim procedure at <a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">sikkimlotteries.com</a>.</li>
+      </ul>
+      <p>Carry the original ticket, a government photo ID, and any form the department asks for. Sign the back of the ticket and keep a photocopy. Do not hand the ticket to an agent who asks for an advance fee.</p>
+
+      <h2>Red flags: how prize scams work</h2>
+      <ul>
+        <li><strong>“Pay a release fee.”</strong> No genuine lottery asks for money before paying a prize.</li>
+        <li><strong>“Send your OTP.”</strong> Nobody needs your OTP, UPI PIN or bank password to verify a ticket.</li>
+        <li><strong>“Claim through this WhatsApp number.”</strong> Official claims happen at the state lottery office, not in a chat.</li>
+        <li><strong>“Your ticket expires today.”</strong> The 30-day window is printed on the gazette; verify it yourself.</li>
+        <li><strong>“Buy this lucky number.”</strong> Numbers have no memory. Nobody can predict a draw.</li>
+      </ul>
+      <div class="callout warn"><b>We never call you about a prize.</b> LOTTERYSAMBAD.HELP is an information archive. We do not sell tickets, hold prizes, or ask for payments of any kind.</div>
+
+      <h2>If you think you have a winning ticket</h2>
+      <ol>
+        <li>Photograph the front and back of the ticket.</li>
+        <li>Write your name and signature on the back.</li>
+        <li>Check the result page and the official gazette.</li>
+        <li>Contact the official state lottery department during working hours.</li>
+        <li>Keep the original ticket safe until the claim is complete.</li>
+      </ol>
+      <p>If you are not sure, email us with the date, draw time and ticket number (do not send a photo of the ticket to anyone you do not trust). We can help you read the result, but we cannot claim a prize on your behalf.</p>
+    </div>
+    <aside class="side-stack">
+      <div class="side-card">
+        <h3>${icon("ticket")} Quick check</h3>
+        <p class="checker-note" style="margin:0 0 12px">The checker covers every draw in the 30-day archive and runs entirely in your browser.</p>
+        <a class="btn btn-primary btn-small btn-block" href="/checker/">Open ticket checker</a>
+      </div>
+      <div class="side-card">
+        <h3>${icon("shield")} Official sources</h3>
+        <div class="footer-links">
+          <a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">Nagaland State Lotteries ↗</a>
+          <a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">Sikkim State Lotteries ↗</a>
+        </div>
+      </div>
+      <div class="side-card">
+        <h3>${icon("calendar")} Latest results</h3>
+        <div class="history-list">
+          ${SLOTS.map((s) => {
+            const d = LATEST_RECORD.slots[s];
+            const href = d ? `/result/${LATEST_DATE}/${s}/` : `/results/${LATEST_DATE}/#${s}`;
+            return `<a class="history-row" href="${href}"><span style="width:46px;color:var(--${s})">${SLOT[s].label}</span>${d ? `<span class="mono">${esc(d.series)} ${esc(d.first)}</span>` : "<span>Awaited</span>"}</a>`;
+          }).join("")}
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>`;
+
+  return layout({
+    title: "How to Check a Lottery Sambad Ticket — Prize Rules & Claims",
+    description:
+      "Step-by-step Lottery Sambad ticket guide: match the last 4 digits for 3rd–5th prizes, all 5 for 2nd, series + 5 for 1st, confirm with the official gazette and claim within 30 days.",
+    path: "/how-to-check/",
+    body,
+    jsonLd: [
+      {
+        "@type": "HowTo",
+        name: "How to check a Lottery Sambad ticket",
+        description:
+          "Match your ticket against the 1 PM, 6 PM or 8 PM result, check every prize tier, confirm with the official gazette and claim within 30 days.",
+        totalTime: "PT5M",
+        step: [
+          ["Match the draw date and time", "Identify whether the ticket belongs to the 1 PM Nagaland, 6 PM Sikkim or 8 PM Nagaland draw."],
+          ["Read the prize tiers", "1st needs all 5 digits and the series; 2nd needs all 5; 3rd–5th need the last 4."],
+          ["Check every tier", "Open the full result or use the ticket checker to compare all five prize lists."],
+          ["Confirm with the official gazette", "Open the official PDF linked on the result page; the gazette is the source of record."],
+          ["Claim within 30 days", "Take the original ticket and ID to the official state lottery office. Never pay an agent."],
+        ].map(([name, text]) => ({
+          "@type": "HowToStep",
+          name,
+          text,
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "How to check", item: SITE + "/how-to-check/" },
+        ],
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* about                                                               */
+/* ------------------------------------------------------------------ */
+
+export function aboutPage() {
+  const body = `
+${breadcrumb([["/", "Home"], ["/about/", "About & methodology"]])}
+${pageHero({
+  eyebrow: "Transparency",
+  title: "About LOTTERYSAMBAD.HELP",
+  lede: "An independent, ad-light archive of Nagaland and Sikkim state lottery results. We publish the numbers fast, show our verification, and link every draw back to the official gazette.",
+  meta: `<span>${icon("calendar")} ${ARCHIVE_DATES.length} dates archived</span><span>${icon("ticket")} ${DRAW_TOTAL} draws</span><span>${icon("shield")} ${VERIFIED_TOTAL} gazette-verified</span>`,
+})}
+<div class="wrap">
+  <div class="two-col">
+    <div class="prose">
+      <h2 id="why">Why this site exists</h2>
+      <p>Lottery Sambad is published three times a day, and the first version of a result is often a screenshot with missing prize tiers, a wrong series, or no date. People share it before anyone checks it. The cost of a wrong number is high: someone travels to a claim office, pays an agent, or misses a real prize.</p>
+      <p>This site was built around one rule: <strong>show the evidence, not just the number</strong>. Every result page carries the series, the first prize, the full 2nd–5th prize tables, a verification panel, the official gazette link, and a timestamp. If we cannot verify a draw yet, the page says so.</p>
+
+      <h2 id="methodology">How verification works</h2>
+      <p>The pipeline runs in four steps:</p>
+      <ol>
+        <li><strong>Collect.</strong> A structured result feed is checked every few minutes during draw hours. Each draw is validated for the five-digit first prize, ten five-digit second prizes, ten 4-digit third prizes, ten 4-digit fourth prizes and one hundred 4-digit fifth prizes.</li>
+        <li><strong>Publish.</strong> The page, result image and PDF are generated from the validated record. The timestamp on the page is the time the record was written, not a vague “updated today”.</li>
+        <li><strong>Cross-check.</strong> When the official scanned gazette is uploaded, it is rendered and OCR’d. A draw is marked <strong>Gazette verified</strong> only when the series, the first-prize number and at least 8 of the 10 second-prize numbers are found. We also count how many of the 120 four-digit prize numbers are present and display that count.</li>
+        <li><strong>Correct.</strong> If a verification fails, the draw stays published but visibly pending. Corrections are applied to the data, the image, the PDF and the page in the same build.</li>
+      </ol>
+      <div class="callout"><b>Current status:</b> ${VERIFIED_TOTAL} of ${DRAW_TOTAL} draws in the archive are gazette-verified. The remaining draw${DRAW_TOTAL - VERIFIED_TOTAL === 1 ? " is" : "s are"} waiting for the official PDF or a clean OCR pass. Verification counts are shown on every result page.</div>
+
+      <h2>What we publish — and what we do not</h2>
+      <table>
+        <thead><tr><th>We publish</th><th>We do not</th></tr></thead>
+        <tbody>
+          <tr><td>Winning numbers from the result feed</td><td>Sell lottery tickets or numbers</td></tr>
+          <tr><td>Full 2nd–5th prize tables</td><td>Accept payments for prizes</td></tr>
+          <tr><td>Result images and PDFs</td><td>Ask for OTPs, UPI PINs or bank passwords</td></tr>
+          <tr><td>Official gazette links</td><td>Claim to be a government website</td></tr>
+          <tr><td>Verification counts and timestamps</td><td>Guarantee that a number is a winning ticket</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="sources">Official sources</h2>
+      <p>The only sources of record are the state lottery departments. We link to them on every result page and keep the links stable:</p>
+      <ul>
+        <li><a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">Nagaland State Lotteries</a> — 1 PM and 8 PM draws, official gazette PDFs under <code>/old_results/</code>.</li>
+        <li><a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">Sikkim State Lotteries</a> — 6 PM draw, official gazette PDFs under <code>/old_results/</code>.</li>
+      </ul>
+      <p>We are not affiliated with either department. If a link changes, email us and we will update it.</p>
+
+      <h2>Independence and site safety</h2>
+      <ul>
+        <li><strong>No ticket sales.</strong> There is no checkout, wallet, deposit or “buy ticket” button anywhere on this site.</li>
+        <li><strong>No prize handling.</strong> We never hold, transfer or release prize money. We cannot claim a prize for you.</li>
+        <li><strong>No account.</strong> The ticket checker runs in your browser. Saved tickets stay in your browser’s localStorage.</li>
+        <li><strong>No executable downloads.</strong> The only downloads are PNG images and PDF documents generated from the result data.</li>
+        <li><strong>No pop-ups or redirects.</strong> Outbound links go to the official lottery departments or to the social share URLs you choose.</li>
+        <li><strong>HTTPS everywhere.</strong> The site is served over HTTPS and does not ask for personal information.</li>
+      </ul>
+
+      <h2>Corrections policy</h2>
+      <p>If you find a discrepancy, email <a href="mailto:${EMAIL}">${EMAIL}</a> with the date, draw time and the number. Include a screenshot of the official gazette if possible. We investigate the same day, correct the data and regenerate the image/PDF, and add a note to the result page when the correction is material. The official gazette always prevails over this archive.</p>
+
+      <h2>Editorial contact</h2>
+      <p><strong>Email:</strong> <a href="mailto:${EMAIL}">${EMAIL}</a><br>
+      <strong>Corrections:</strong> same address, subject line “Correction — [date] [draw]”.<br>
+      <strong>Response time:</strong> usually within one working day. We cannot answer questions about individual claims; please contact the official state lottery department for those.</p>
+
+      <div class="callout warn"><b>Play responsibly.</b> Lottery participation is restricted to adults 18+. It is prohibited in several Indian states. Never spend money you cannot afford to lose, and never borrow to buy a ticket. If gambling is causing harm, stop and seek local support.</div>
+    </div>
+    <aside class="side-stack">
+      <div class="side-card">
+        <h3>${icon("shield")} Verification at a glance</h3>
+        <div class="verify-box">
+          <div class="row"><span>Draws archived</span><b>${DRAW_TOTAL}</b></div>
+          <div class="row"><span>Gazette verified</span><b class="ok">${VERIFIED_TOTAL}</b></div>
+          <div class="row"><span>Pending verification</span><b>${DRAW_TOTAL - VERIFIED_TOTAL}</b></div>
+          <div class="row"><span>Archive window</span><b>${ARCHIVE_DATES.length} days</b></div>
+          <div class="row"><span>Last build</span><b>${esc(timeLabel(index.generatedAt))}</b></div>
+        </div>
+      </div>
+      <div class="side-card">
+        <h3>${icon("external")} Official links</h3>
+        <div class="footer-links">
+          <a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">Nagaland State Lotteries ↗</a>
+          <a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">Sikkim State Lotteries ↗</a>
+        </div>
+      </div>
+      <div class="side-card">
+        <h3>${icon("mail")} Contact</h3>
+        <p class="checker-note" style="margin:0 0 10px">Corrections, source changes or accessibility issues.</p>
+        <a class="btn btn-ghost btn-small btn-block" href="mailto:${EMAIL}">${EMAIL}</a>
+      </div>
+    </aside>
+  </div>
+</div>`;
+
+  return layout({
+    title: "About & Verification Methodology — LOTTERYSAMBAD.HELP",
+    description:
+      "How LOTTERYSAMBAD.HELP collects, verifies and corrects Lottery Sambad results. Gazette OCR checks, official source links, independence and corrections policy.",
+    path: "/about/",
+    body,
+    jsonLd: [
+      {
+        "@type": "AboutPage",
+        name: "About LOTTERYSAMBAD.HELP",
+        url: SITE + "/about/",
+        description:
+          "Independent Lottery Sambad result archive with gazette verification, official source links and a corrections policy.",
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE + "/" },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "About & methodology", item: SITE + "/about/" },
+        ],
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* FAQ                                                                 */
+/* ------------------------------------------------------------------ */
+
+export function faqPage() {
+  const body = `
+${breadcrumb([["/", "Home"], ["/faq/", "FAQ"]])}
+${pageHero({
+  eyebrow: "Answers",
+  title: "Lottery Sambad result FAQ",
+  lede: "Verification, downloads, ticket checking, claim deadlines and corrections — the questions readers ask most, answered without the runaround.",
+  meta: `<span>${icon("clock")} 4 minute read</span><span>${icon("shield")} Official-source checked</span>`,
+})}
+<div class="wrap">
+  <div class="two-col">
+    <div>${faqList(FAQ_ITEMS)}</div>
+    <aside class="side-stack">
+      <h2 class="sr-only">Help and official sources</h2>
+      <div class="side-card">
+        <h3>${icon("ticket")} Still unsure?</h3>
+        <p class="checker-note" style="margin:0 0 12px">Run your number through the checker. It compares all five prize tiers and shows every match.</p>
+        <a class="btn btn-primary btn-small btn-block" href="/checker/">Open ticket checker</a>
+      </div>
+      <div class="side-card">
+        <h3>${icon("mail")} Report a mistake</h3>
+        <p class="checker-note" style="margin:0 0 10px">Include the date, draw time and number. A gazette screenshot helps.</p>
+        <a class="btn btn-ghost btn-small btn-block" href="mailto:${EMAIL}">${EMAIL}</a>
+      </div>
+      <div class="side-card">
+        <h3>${icon("shield")} Official sources</h3>
+        <div class="footer-links">
+          <a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">Nagaland State Lotteries ↗</a>
+          <a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">Sikkim State Lotteries ↗</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>`;
+
+  return layout({
+    title: "Lottery Sambad FAQ — Results, Verification, Downloads & Claims",
+    description:
+      "Answers to common Lottery Sambad questions: result timings, gazette verification, free image/PDF downloads, ticket checking, claim deadlines and corrections.",
+    path: "/faq/",
+    body,
+    jsonLd: [
+      {
+        "@type": "FAQPage",
+        mainEntity: FAQ_ITEMS.map(([q, a]) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "FAQ", item: SITE + "/faq/" },
+        ],
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* legal + contact                                                     */
+/* ------------------------------------------------------------------ */
+
+export function legalPage(kind) {
+  const pages = {
+    disclaimer: {
+      title: "Disclaimer — LOTTERYSAMBAD.HELP",
+      h1: "Disclaimer",
+      description:
+        "LOTTERYSAMBAD.HELP is an independent information archive. It is not affiliated with any state lottery and does not sell tickets or handle prize claims.",
+      body: `
+        <p>LOTTERYSAMBAD.HELP is an independent, privately operated information archive. It is <strong>not</strong> affiliated with, endorsed by, sponsored by, or operated by the Nagaland State Lotteries, the Sikkim State Lotteries, the Government of Nagaland, the Government of Sikkim, or any other government body.</p>
+        <h2>No ticket sales or prize handling</h2>
+        <p>We do not sell lottery tickets, accept deposits, run draws, hold prize money, or process claims. We cannot release a prize, expedite a claim, or act as an agent for any lottery department. Anyone who claims otherwise while using our name is not acting on our behalf.</p>
+        <h2>Information only</h2>
+        <p>Results are transcribed from a structured feed and cross-checked against official scanned gazettes. They are provided for information only. Despite our verification process, errors, omissions and delays are possible. The <strong>official gazette published by the state lottery department is the source of record</strong> and prevails over this archive in every case.</p>
+        <h2>No guarantee of winning</h2>
+        <p>Nothing on this site is a prediction, recommendation or guarantee. Lottery draws are independent events. A number’s past frequency does not change its future probability. Do not use this site to decide whether to buy a ticket.</p>
+        <h2>Eligibility</h2>
+        <p>Lottery participation is restricted to adults aged 18 or older and is prohibited in several Indian states. It is your responsibility to comply with the laws that apply to you. If you are under 18, do not use this site to participate in any lottery.</p>
+        <h2>External links</h2>
+        <p>We link to official lottery departments and social sharing services. We do not control those sites and are not responsible for their content, availability or privacy practices.</p>
+        <h2>Responsible play</h2>
+        <p>Lotteries are a form of gambling. Never spend money you cannot afford to lose, never borrow to buy a ticket, and never chase losses. If gambling is causing harm to you or someone you know, stop and seek local support.</p>
+        <h2>Contact</h2>
+        <p>Questions about this disclaimer: <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>`,
+    },
+    privacy: {
+      title: "Privacy Policy — LOTTERYSAMBAD.HELP",
+      h1: "Privacy policy",
+      description:
+        "What LOTTERYSAMBAD.HELP does and does not collect. No accounts, no ticket uploads, no advertising trackers; saved tickets stay in your browser.",
+      body: `
+        <p>This policy explains what happens to information when you use LOTTERYSAMBAD.HELP. The short version: we do not ask for an account, we do not upload your ticket, and the ticket checker runs in your browser.</p>
+        <h2>Information you enter</h2>
+        <p>The ticket checker accepts a five-digit number, an optional series, a date and a draw time. The comparison is performed locally in your browser against a result file. The number is <strong>not sent to our server</strong> and is not stored by us.</p>
+        <p>If you choose “Save ticket”, the number and draw details are written to your browser’s <code>localStorage</code>. That data stays on your device, is visible only to you, and can be removed with the delete button or by clearing your browser data.</p>
+        <h2>Server logs</h2>
+        <p>Our hosting provider may keep standard access logs (IP address, user agent, requested URL, timestamp) for security and reliability. We do not use these logs to identify individual readers or to build profiles.</p>
+        <h2>Cookies and analytics</h2>
+        <p>We do not set advertising cookies and we do not run third-party advertising or cross-site tracking scripts. If we add privacy-respecting analytics in the future, this policy will be updated before it goes live.</p>
+        <h2>Downloads</h2>
+        <p>Result images and PDFs are served as static files. Downloading them does not require an account and does not trigger a payment.</p>
+        <h2>Children</h2>
+        <p>The site is intended for adults 18+. We do not knowingly collect personal information from children.</p>
+        <h2>Your choices</h2>
+        <p>You can clear saved tickets at any time from the ticket checker page, or by clearing site data in your browser. You can email <a href="mailto:${EMAIL}">${EMAIL}</a> with privacy questions.</p>
+        <h2>Changes</h2>
+        <p>If this policy changes materially, the “last updated” date below will change and the new policy will be published on this page.</p>
+        <p class="muted"><em>Last updated: 2 December 2026.</em></p>`,
+    },
+    terms: {
+      title: "Terms of Use — LOTTERYSAMBAD.HELP",
+      h1: "Terms of use",
+      description:
+        "Terms governing the use of LOTTERYSAMBAD.HELP, an independent Lottery Sambad result archive. Information only; official gazette prevails.",
+      body: `
+        <p>By using LOTTERYSAMBAD.HELP you agree to these terms. If you do not agree, please do not use the site.</p>
+        <h2>1. Information service</h2>
+        <p>The site provides an independent archive of lottery results, statistics and downloadable result documents. It is an information service, not a lottery operator, ticket seller, payment processor or claim agent.</p>
+        <h2>2. Accuracy and the official gazette</h2>
+        <p>We work to publish accurate results and show our verification. However, the site is provided “as is” and “as available”, without warranties of any kind. The official gazette published by the relevant state lottery department is the source of record and prevails over this archive. Always confirm a winning number with the official source before making a claim or paying any fee.</p>
+        <h2>3. Acceptable use</h2>
+        <p>You may view, download and share result images and PDFs for personal, non-commercial use. You may not scrape the site at a rate that degrades service, misrepresent the site as official, remove attribution, or use the content to defraud anyone.</p>
+        <h2>4. Intellectual property</h2>
+        <p>The site’s design, generated result cards, PDF layout and original text are owned by LOTTERYSAMBAD.HELP. Winning numbers and official gazettes are public records of the respective state lottery departments. Our use of those records is for reporting and verification.</p>
+        <h2>5. Limitation of liability</h2>
+        <p>To the maximum extent permitted by law, LOTTERYSAMBAD.HELP and its operators are not liable for any indirect, incidental or consequential loss arising from the use of the site, including missed claims, travel costs, or reliance on an unverified result. Nothing in these terms limits liability that cannot be limited by law.</p>
+        <h2>6. Third-party links</h2>
+        <p>Links to official lottery departments and social sharing services are provided for convenience. We do not control and are not responsible for those services.</p>
+        <h2>7. Changes</h2>
+        <p>We may update these terms. The current version is always published on this page. Continued use after a change constitutes acceptance of the updated terms.</p>
+        <h2>8. Governing law</h2>
+        <p>These terms are governed by the laws of India. Any dispute is subject to the exclusive jurisdiction of the courts at Kohima, Nagaland.</p>
+        <p class="muted"><em>Last updated: 2 December 2026.</em></p>`,
+    },
+  };
+  const page = pages[kind];
+  if (!page) return null;
+  return layout({
+    title: page.title,
+    description: page.description,
+    path: `/${kind}/`,
+    body: `${breadcrumb([["/", "Home"], [`/${kind}/`, page.h1]])}${pageHero({
+      eyebrow: "Legal",
+      title: page.h1,
+      lede: page.description,
+    })}<div class="wrap"><div class="prose" style="padding-bottom:40px">${page.body}</div></div>`,
+  });
+}
+
+export function contactPage() {
+  const body = `
+${breadcrumb([["/", "Home"], ["/contact/", "Contact"]])}
+${pageHero({
+  eyebrow: "Contact",
+  title: "Talk to the archive",
+  lede: "Corrections, source changes, accessibility issues or press questions. We read every email, but we cannot process prize claims or give legal advice.",
+  meta: `<span>${icon("mail")} ${EMAIL}</span><span>${icon("clock")} Usually within one working day</span>`,
+})}
+<div class="wrap">
+  <div class="two-col">
+    <div class="prose">
+      <h2>Email us</h2>
+      <p><a href="mailto:${EMAIL}" style="font-size:18px">${EMAIL}</a></p>
+      <p>To help us respond quickly, use one of these subject lines:</p>
+      <ul>
+        <li><strong>Correction — [date] [1 PM / 6 PM / 8 PM]</strong> — a number looks wrong. Include the number and, if possible, a screenshot of the official gazette.</li>
+        <li><strong>Source link — [state]</strong> — an official gazette URL has changed or is broken.</li>
+        <li><strong>Accessibility</strong> — something on the site is hard to use with a keyboard, screen reader or small screen.</li>
+        <li><strong>Press / research</strong> — questions about the archive or methodology.</li>
+      </ul>
+      <h2>What we cannot do</h2>
+      <ul>
+        <li>We cannot check a ticket you have not described (send the date, draw time and number — never send OTPs or bank details).</li>
+        <li>We cannot claim a prize, release a prize, or contact a lottery office on your behalf.</li>
+        <li>We cannot tell you which number to buy, or predict a draw.</li>
+      </ul>
+      <h2>Official lottery departments</h2>
+      <p>For claims and official confirmations, contact the source:</p>
+      <ul>
+        <li><a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">Nagaland State Lotteries</a> — 1 PM and 8 PM draws.</li>
+        <li><a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">Sikkim State Lotteries</a> — 6 PM draw.</li>
+      </ul>
+      <div class="callout warn"><b>Beware of impersonation.</b> We will never call, WhatsApp or Telegram you about a prize, ask for an OTP, or request a fee. If someone does, stop the conversation and report it to the official department.</div>
+    </div>
+    <aside class="side-stack">
+      <div class="side-card">
+        <h3>${icon("mail")} Direct email</h3>
+        <p class="checker-note" style="margin:0 0 10px">One address, no ticket form, no account.</p>
+        <a class="btn btn-primary btn-small btn-block" href="mailto:${EMAIL}">${EMAIL}</a>
+      </div>
+      <div class="side-card">
+        <h3>${icon("shield")} Official sources</h3>
+        <div class="footer-links">
+          <a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">Nagaland State Lotteries ↗</a>
+          <a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">Sikkim State Lotteries ↗</a>
+        </div>
+      </div>
+      <div class="side-card">
+        <h3>${icon("info")} Corrections</h3>
+        <p class="checker-note" style="margin:0">We investigate corrections the same day and regenerate the image and PDF when a fix is confirmed. See the <a href="/about/#methodology">methodology</a>.</p>
+      </div>
+    </aside>
+  </div>
+</div>`;
+
+  return layout({
+    title: "Contact — LOTTERYSAMBAD.HELP",
+    description:
+      "Contact LOTTERYSAMBAD.HELP for result corrections, official source changes, accessibility issues or press questions. We cannot process prize claims.",
+    path: "/contact/",
+    body,
+    jsonLd: [
+      {
+        "@type": "ContactPage",
+        name: "Contact LOTTERYSAMBAD.HELP",
+        url: SITE + "/contact/",
+        mainEntity: {
+          "@type": "Organization",
+          name: SITE_NAME,
+          email: EMAIL,
+          url: SITE + "/",
+        },
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Bengali home                                                        */
+/* ------------------------------------------------------------------ */
+
+const BN_FAQ = [
+  [
+    "লটারি সংবাদের ফলাফল কখন প্রকাশিত হয়?",
+    "প্রতিদিন তিনটি ড্র হয়: দুপুর ১টা (নাগাল্যান্ড), সন্ধ্যা ৬টা (সিকিম) এবং রাত ৮টা (নাগাল্যান্ড)। ড্রয়ের ১৫–৪৫ মিনিটের মধ্যে ফলাফল সাধারণত প্রকাশিত হয়। আমরা ফলাফল পাওয়ার সঙ্গে সঙ্গে পেজ, ছবি ও PDF প্রকাশ করি এবং অফিসিয়াল গেজেট এলে যাচাই করি।",
+  ],
+  [
+    "এই সাইটটি কি অফিসিয়াল লটারি সংবাদ ওয়েবসাইট?",
+    "না। এটি একটি স্বতন্ত্র আর্কাইভ। আমরা নাগাল্যান্ড বা সিকিম রাজ্য লটারির সঙ্গে যুক্ত নই। আমরা টিকিট বিক্রি করি না, টাকা নিই না এবং কোনো পুরস্কার হস্তান্তর করি না। প্রতিটি পেজে অফিসিয়াল গেজেটের লিঙ্ক থাকে।",
+  ],
+  [
+    "আমার টিকিট জিতেছে কিনা কীভাবে দেখব?",
+    "টিকিট চেকারে তারিখ ও ড্রয়ের সময় বেছে নিয়ে ৫ সংখ্যার টিকিট নম্বর ও সিরিজ লিখুন। ৩য়, ৪র্থ ও ৫ম পুরস্কারের জন্য শেষ ৪ সংখ্যা, ২য় পুরস্কারের জন্য সব ৫ সংখ্যা, এবং ১ম পুরস্কারের জন্য ৫ সংখ্যা ও সঠিক সিরিজ মিলতে হবে।",
+  ],
+  [
+    "ফলাফলের ছবি বা PDF কি ফ্রি?",
+    "হ্যাঁ। প্রতিটি ড্রয়ের উচ্চ-রেজোলিউশন PNG, প্রিন্ট-রেডি PDF এবং প্রতিদিনের সব ড্রয়ের একটি কম্বাইন্ড PDF সম্পূর্ণ ফ্রি। কোনো লগইন, সাবস্ক্রিপশন বা পেমেন্ট লাগে না।",
+  ],
+];
+
+function bnDrawCard(date, slot) {
+  const record = RECORDS.get(date);
+  const draw = record?.slots?.[slot];
+  const meta = SLOT[slot];
+  if (!draw) {
+    return `<article class="draw-card pending" style="${slotStyle(slot)}">
+      <div class="draw-card-top"><span class="slot-pill">${meta.label}</span><span class="state">${meta.state}</span>${statusBadge(null, { compact: true })}</div>
+      <h3>${meta.label} ড্র</h3>
+      <div class="first-line"><span class="first-number pending">অপেক্ষমাণ</span></div>
+      <p class="amount">ড্র হয় <b>${meta.time} IST</b>-এ। ফলাফল কয়েক মিনিটের মধ্যে প্রকাশ করা হবে।</p>
+    </article>`;
+  }
+  const a = assetPaths(date, slot);
+  return `<article class="draw-card" style="${slotStyle(slot)}">
+    <div class="draw-card-top"><span class="slot-pill">${meta.label}</span><span class="state">${meta.state}</span>${statusBadge(draw, { compact: true })}</div>
+    <h3><a href="/result/${date}/${slot}/">${esc(displayName(draw))}</a></h3>
+    <div class="first-line"><span class="series-badge">${esc(draw.series)}</span><span class="first-number">${esc(draw.first)}</span></div>
+    <div class="amount">১ম পুরস্কার <b>${AMOUNTS["1st"]}</b> · ড্র ${esc(draw.drawNumber)}</div>
+    <div class="mini-numbers">${(draw.prizes?.["2nd"] || []).slice(0, 4).map((n) => `<span>${esc(n)}</span>`).join("")}</div>
+    <div class="draw-card-foot">
+      <a class="link-arrow" href="/result/${date}/${slot}/">সম্পূর্ণ ফলাফল ${icon("arrow")}</a>
+      <div class="actions">
+        <a class="icon-btn" href="${a.png}" download aria-label="ফলাফলের ছবি ডাউনলোড">${icon("image")}</a>
+        <a class="icon-btn" href="${a.pdf}" download aria-label="ফলাফলের PDF ডাউনলোড">${icon("pdf")}</a>
+      </div>
+    </div>
+  </article>`;
+}
+
+export function bengaliPage() {
+  const date = LATEST_DATE;
+  const record = RECORDS.get(date);
+  const body = `
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="live-dot"></span> লটারি সংবাদ · ${esc(record.dateLabel)}</span>
+      <h1>লটারি সংবাদ রেজাল্ট, <em>যাচাই করে</em> প্রকাশিত।</h1>
+      <p class="lede">আজকের ১টা, ৬টা ও ৮টার বিজয়ী নম্বর — নাগাল্যান্ড ও সিকিমের অফিসিয়াল গেজেটের সঙ্গে মিলিয়ে যাচাই করা। সম্পূর্ণ পুরস্কার তালিকা, ফ্রি ছবি ও PDF, এবং ৩০ দিনের টিকিট চেকার।</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#today">আজকের ফলাফল ${icon("arrow")}</a>
+        <a class="btn btn-ghost" href="/checker/">${icon("ticket")} টিকিট চেক করুন</a>
+      </div>
+      ${ticker(date)}
+      <div class="countdown" data-countdown><span class="live-dot gold"></span><span data-countdown-text>পরবর্তী ড্র গণনা করা হচ্ছে…</span></div>
+      <div class="trust-row">
+        <span>${icon("shield")} গেজেট যাচাই</span>
+        <span>${icon("clock")} কয়েক মিনিটে প্রকাশ</span>
+        <span>${icon("download")} ফ্রি ছবি ও PDF</span>
+        <span>${icon("lock")} লগইন নেই, পেমেন্ট নেই</span>
+      </div>
+    </div>
+    <aside class="checker-card">
+      <span class="eyebrow muted">টিকিট চেকার</span>
+      <h2>আপনার নম্বর জিতেছে কি?</h2>
+      <p class="sub">৫ সংখ্যার টিকিট নম্বর ও ড্র বেছে নিন। আপনার ব্রাউজারেই সব পুরস্কার স্তর মিলিয়ে দেখা হবে।</p>
+      ${checkerForm({ id: "bn-checker", lang: "bn" })}
+    </aside>
+  </div>
+</section>
+
+<section class="section" id="today">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">আজ · ${esc(record.weekday)}, ${esc(record.dateLabel)}</span>
+        <h2>আজকের লটারি সংবাদ রেজাল্ট — ১টা, ৬টা ও ৮টা</h2>
+        <p>প্রতিটি ড্রয়ে ২য় থেকে ৫ম পুরস্কারের সম্পূর্ণ তালিকা, অফিসিয়াল গেজেটের লিঙ্ক এবং ডাউনলোডযোগ্য রেজাল্ট কার্ড।</p>
+      </div>
+      <a class="link-arrow" href="/results/${date}/">তারিখ পেজ ${icon("arrow")}</a>
+    </div>
+    <div class="draw-grid">${SLOTS.map((s) => bnDrawCard(date, s)).join("")}</div>
+    <div class="notice" style="margin-top:20px">${icon("info")}<span><b>${record.slotCount} / ৩টি ফলাফল প্রকাশিত</b>। বাকি ড্রগুলো সাধারণত নির্ধারিত সময়ের ১৫–৪৫ মিনিটের মধ্যে প্রকাশিত হয়। নতুন ফলাফল এলে পেজটি স্বয়ংক্রিয়ভাবে আপডেট হয়।</span></div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="eyebrow">শেষ ৭ দিন</span><h2>পুরনো লটারি সংবাদ ফলাফল</h2><p>যেকোনো তারিখ খুলে ১টা, ৬টা ও ৮টার ড্র একসঙ্গে দেখুন। সম্পূর্ণ আর্কাইভ ৩০ দিনের।</p></div>
+      <a class="link-arrow" href="/results/">৩০ দিনের আর্কাইভ ${icon("arrow")}</a>
+    </div>
+    ${archiveStrip(LAST7)}
+    <div class="archive-legend"><span><i class="s1"></i> ১টা প্রকাশিত</span><span><i class="s6"></i> ৬টা প্রকাশিত</span><span><i class="s8"></i> ৮টা প্রকাশিত</span><span class="muted">ধূসর = এখনও প্রকাশিত হয়নি</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">কেন এই আর্কাইভ</span><h2>প্রতিটি নম্বর, দুবার যাচাই।</h2><p>ফলাফলের ফিড ও অফিসিয়াল গেজেট মিলিয়ে দেখা হয়। যাচাই না হলে পেজে স্পষ্টভাবে “যাচাই বাকি” লেখা থাকে।</p></div></div>
+    <div class="trust-grid">
+      <article class="trust-card"><span class="ic">${icon("shield")}</span><h3>গেজেট ক্রস-চেক</h3><p>OCR গেজেটে সিরিজ, ১ম পুরস্কার এবং ১০টির মধ্যে অন্তত ৮টি ২য় পুরস্কার খুঁজে পেলেই “যাচাই” ব্যাজ দেওয়া হয়। ৪ সংখ্যার মিলের সংখ্যাও পেজে দেখানো হয়।</p></article>
+      <article class="trust-card"><span class="ic">${icon("clock")}</span><h3>দ্রুত প্রকাশ</h3><p>ড্রয়ের সময় কয়েক মিনিট অন্তর ফিড দেখা হয়। ফলাফল এলে সঙ্গে সঙ্গে পেজ, ছবি ও PDF তৈরি হয়।</p></article>
+      <article class="trust-card"><span class="ic">${icon("download")}</span><h3>ফ্রি ছবি ও PDF</h3><p>প্রতিটি ড্রয়ের PNG, PDF ও দৈনিক কম্বাইন্ড PDF ফ্রি। কোনো লগইন বা পেমেন্ট নেই।</p></article>
+    </div>
+    <div class="notice" style="margin-top:20px">${icon("alert")}<span><b>স্বতন্ত্র আর্কাইভ।</b> আমরা কোনো রাজ্য লটারির সঙ্গে যুক্ত নই এবং টিকিট বিক্রি করি না। পুরস্কার দাবি করার আগে <a href="https://nagalandlotteries.com/" target="_blank" rel="noopener nofollow">নাগাল্যান্ড</a> বা <a href="https://www.sikkimlotteries.com/" target="_blank" rel="noopener nofollow">সিকিম</a> লটারি বিভাগে যাচাই করুন।</div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="wrap faq">
+    <div><span class="eyebrow">প্রশ্নোত্তর</span><h2>লটারি সংবাদ সম্পর্কে সাধারণ প্রশ্ন</h2><p>যাচাই, ডাউনলোড, টিকিট চেক ও দাবি সম্পর্কে সংক্ষিপ্ত উত্তর।</p><a class="btn btn-ghost" href="/faq/" style="margin-top:18px">সব উত্তর ${icon("arrow")}</a></div>
+    ${faqList(BN_FAQ)}
+  </div>
+</section>`;
+
+  return layout({
+    lang: "bn",
+    title: "লটারি সংবাদ রেজাল্ট আজ — ১টা, ৬টা ও ৮টা | যাচাই করা ফলাফল",
+    description:
+      "আজকের লটারি সংবাদ ১টা, ৬টা ও ৮টার ড্র ফলাফল। সম্পূর্ণ বিজয়ী নম্বর, টিকিট চেকার, ফ্রি ছবি ও PDF — অফিসিয়াল গেজেটের সঙ্গে যাচাই করা।",
+    path: "/bn/",
+    body,
+    jsonLd: [
+      {
+        "@type": "WebPage",
+        name: "লটারি সংবাদ রেজাল্ট আজ",
+        url: SITE + "/bn/",
+        inLanguage: "bn-IN",
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE + "/" },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: BN_FAQ.map(([q, a]) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a },
+        })),
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 404                                                                 */
+/* ------------------------------------------------------------------ */
+
+export function notFoundPage() {
+  const body = `
+<section class="page-hero">
+  <div class="wrap" style="text-align:center;padding:80px 0 40px">
+    <span class="eyebrow">404</span>
+    <h1 style="margin-left:auto;margin-right:auto">This result slipped off the page.</h1>
+    <p style="margin-left:auto;margin-right:auto">The date may be outside the 30-day archive, or the link may be mistyped. Try today’s results, the archive, or the ticket checker.</p>
+    <div class="hero-actions" style="justify-content:center">
+      <a class="btn btn-primary" href="/">Today’s results ${icon("arrow")}</a>
+      <a class="btn btn-ghost" href="/results/">30-day archive</a>
+      <a class="btn btn-ghost" href="/checker/">Ticket checker</a>
+    </div>
+  </div>
+</section>
+<section class="section-tight"><div class="wrap">${archiveStrip(LAST7)}</div></section>`;
+
+  return layout({
+    title: "Page not found — LOTTERYSAMBAD.HELP",
+    description: "This page could not be found. Browse today’s Lottery Sambad results or the 30-day archive.",
+    path: "/404.html",
+    body,
+    noindex: true,
+  });
+}

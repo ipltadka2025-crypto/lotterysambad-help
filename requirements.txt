@@ -1,0 +1,7 @@
+# Pipeline dependencies (Python 3.12 on GitHub Actions).
+requests>=2.32,<3
+PyMuPDF>=1.24,<3
+Pillow>=10.4,<14
+qrcode[pil]>=7.4,<9
+rapidocr-onnxruntime>=1.2,<2
+onnxruntime>=1.18,<2

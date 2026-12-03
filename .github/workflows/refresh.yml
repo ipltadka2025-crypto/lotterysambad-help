@@ -1,0 +1,145 @@
+name: Refresh results and deploy
+
+on:
+  schedule:
+    # GitHub cron uses UTC; IST is UTC+5:30.
+    # Draw times: 13:00, 18:00 and 20:00 IST.
+    # Every 5 minutes around each draw, then every 15 minutes as a safety net.
+    - cron: "*/5 7,12,14 * * *"    # 12:30-13:25, 17:30-18:25, 19:30-20:25 IST
+    - cron: "*/15 8,13,15 * * *"   # 13:30-14:10, 18:30-19:10, 20:30-21:10 IST
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild and deploy even when no data changed"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "pipeline/**"
+      - ".github/workflows/refresh.yml"
+      - "requirements.txt"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Asia/Kolkata
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libglib2.0-0 libgomp1
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Restore generated assets
+        uses: actions/cache@v4
+        with:
+          path: |
+            assets/results
+            assets/og
+            assets/.asset-manifests
+          key: assets-${{ hashFiles('data/draws/*.json', 'pipeline/generate_assets.py', 'pipeline/fonts/*') }}
+          restore-keys: |
+            assets-
+
+      - name: Fetch results
+        run: python pipeline/fetch_data.py --days 30 --refresh
+
+      - name: Verify against official gazettes
+        run: python pipeline/verify_official.py --days 3
+
+      - name: Decide whether to build
+        id: decide
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] || [ "$FORCE" = "true" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$(git status --porcelain -- data/draws data/index.json)" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "No data change; skipping build and deploy."
+          fi
+
+      - name: Generate result images and PDFs
+        if: steps.decide.outputs.build == 'true'
+        run: python pipeline/generate_assets.py
+
+      - name: Validate generated media
+        if: steps.decide.outputs.build == 'true'
+        run: python pipeline/check_assets.py
+
+      - name: Build site
+        if: steps.decide.outputs.build == 'true'
+        run: node src/build.mjs
+
+      - name: Static QA
+        if: steps.decide.outputs.build == 'true'
+        run: node pipeline/check_site.mjs
+
+      - name: Restore FTP sync state
+        if: steps.decide.outputs.build == 'true' && env.FTP_SERVER != '' && env.FTP_USERNAME != '' && env.FTP_PASSWORD != ''
+        uses: actions/cache@v4
+        with:
+          path: .ftp-deploy-sync-state.json
+          key: ftp-state-${{ github.run_id }}
+          restore-keys: |
+            ftp-state-
+
+      - name: Deploy to cPanel
+        if: steps.decide.outputs.build == 'true' && env.FTP_SERVER != '' && env.FTP_USERNAME != '' && env.FTP_PASSWORD != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          security: ${{ vars.FTP_SECURITY || 'loose' }}
+          port: ${{ vars.FTP_PORT || '21' }}
+          local-dir: ./dist/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || 'public_html/' }}
+          state-name: .ftp-deploy-sync-state.json
+          dangerous-clean-slate: false
+          log-level: standard
+
+      - name: Commit refreshed data
+        if: steps.decide.outputs.build == 'true'
+        run: |
+          git config user.name "lotterysambad-bot"
+          git config user.email "bot@lotterysambad.help"
+          git add data/draws data/index.json
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "data: refresh $(date -u +'%Y-%m-%dT%H:%MZ')"
+            git push
+          fi

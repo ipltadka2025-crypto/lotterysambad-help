@@ -44,7 +44,7 @@ cPanel → **Files** → **FTP Accounts** → **Add FTP Account**
 
 | Field | Recommended value |
 | --- | --- |
-| Log in | `deploy@lotterysambad.help` |
+| Log in | `deploy@example.com` |
 | Password | long, unique, generated password |
 | Directory | `public_html` (or the domain's document root) |
 | Quota | Unlimited |
@@ -74,10 +74,12 @@ to use.
 Repository → **Settings** → **Secrets and variables** → **Actions** →
 **New repository secret**:
 
+> Examples below use `example.com`; replace them with your actual cPanel FTP values.
+
 | Secret | Example | Notes |
 | --- | --- | --- |
-| `FTP_SERVER` | `ftp.lotterysambad.help` | Hostname only, no `ftp://` |
-| `FTP_USERNAME` | `deploy@lotterysambad.help` | Full FTP username |
+| `FTP_SERVER` | `ftp.example.com` | Hostname only, no `ftp://` |
+| `FTP_USERNAME` | `deploy@example.com` | Full FTP username |
 | `FTP_PASSWORD` | generated password | Never commit this |
 | `FTP_SERVER_DIR` | `./` | Must end with `/` |
 

@@ -10,7 +10,8 @@ A fast, independent Lottery Sambad result archive for the **1 PM (Nagaland)**,
 - Published by a Python + Node pipeline on a GitHub Actions schedule
 
 **Production:** <https://lotterysambad.help>  
-**Deploy guide:** [DEPLOY.md](DEPLOY.md)
+**Deploy guide:** [DEPLOY.md](DEPLOY.md)  
+**One-command cPanel setup:** `python scripts/setup_ftp_secrets.py`
 
 ---
 

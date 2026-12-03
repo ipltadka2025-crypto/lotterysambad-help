@@ -11,7 +11,9 @@ A fast, independent Lottery Sambad result archive for the **1 PM (Nagaland)**,
 
 **Production:** <https://lotterysambad.help>  
 **Deploy guide:** [DEPLOY.md](DEPLOY.md)  
-**One-command cPanel setup:** `python scripts/setup_ftp_secrets.py`  
+**Cloudflare Pages setup (recommended):** `python scripts/setup_cloudflare_secrets.py`  
+(double-click `setup-cloudflare.cmd` on Windows)  
+**cPanel FTP setup:** `python scripts/setup_ftp_secrets.py`  
 (double-click `setup-deploy.cmd` on Windows)
 
 ---
@@ -25,8 +27,8 @@ A fast, independent Lottery Sambad result archive for the **1 PM (Nagaland)**,
 | Data feed | `lotterysambad.tv` structured results |
 | Verification | RapidOCR + PyMuPDF against official gazette PDFs |
 | Media | Pillow (images) and PyMuPDF (PDFs), Sora/Fraunces fonts |
-| Hosting | cPanel static hosting behind Apache |
-| Automation | GitHub Actions (cron + FTP deploy) |
+| Hosting | Cloudflare Pages (recommended) or cPanel static hosting |
+| Automation | GitHub Actions (cron + Pages/FTP deploy) |
 
 ---
 

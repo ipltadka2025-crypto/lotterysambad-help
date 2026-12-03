@@ -32,6 +32,9 @@ venv/
 # FTP deploy state
 .ftp-deploy-sync-state.json
 
+# Wrangler / Cloudflare local state
+.wrangler/
+
 # OS / editor
 Thumbs.db
 .DS_Store

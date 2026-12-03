@@ -1,8 +1,17 @@
-# Deploy LOTTERYSAMBAD.HELP to cPanel
+# Deploy LOTTERYSAMBAD.HELP
 
 The site is a fully static build in `dist/`. GitHub Actions refreshes the data,
-regenerates only the changed result images/PDFs, rebuilds the site, and syncs
-`dist/` to cPanel over FTP/FTPS.
+regenerates only the changed result images/PDFs, rebuilds the site, and deploys
+it to either of these targets:
+
+| Target | Best for | Setup |
+| --- | --- | --- |
+| **Cloudflare Pages** (recommended) | No server, free SSL, global CDN, 500 deploys/month | `setup-cloudflare.cmd` |
+| **cPanel FTP** | Existing hosting that must stay in use | `setup-deploy.cmd` |
+
+Both can be configured at the same time; the workflow deploys to every target
+whose secrets are present. Cloudflare Pages is the simpler long-term choice
+because there is no FTP account, no AutoSSL and no document-root guessing.
 
 ```
 GitHub schedule (IST draw windows)
@@ -10,12 +19,12 @@ GitHub schedule (IST draw windows)
   -> OCR-check official gazettes
   -> regenerate changed images/PDFs
   -> build dist/
-  -> FTP sync to cPanel
+  -> deploy to Cloudflare Pages and/or cPanel
   -> commit refreshed data/draws
 ```
 
-Nothing in this repository contains FTP credentials. They live in GitHub
-Actions secrets.
+Nothing in this repository contains credentials. They live in GitHub Actions
+secrets.
 
 ---
 
@@ -40,7 +49,85 @@ git push
 
 ---
 
-## 2. Create a dedicated FTP account in cPanel
+## 2. Cloudflare Pages (recommended)
+
+The domain already uses Cloudflare DNS, so Pages needs no FTP account, no
+document root and no AutoSSL. Cloudflare serves the static files from its CDN.
+
+### Create an API token
+
+Cloudflare dashboard → **My Profile** → **API Tokens** → **Create Token** →
+**Create Custom Token**:
+
+| Permission | Value |
+| --- | --- |
+| Account → Cloudflare Pages | Edit |
+| Account → Account Settings | Read |
+
+Set **Account resources** to include your account. `Account Settings → Read`
+lets the setup script find the account ID automatically; it can be left out if
+you pass the 32-character account ID manually.
+
+If the automatic custom-domain request fails with a permission error, the token
+is fine for deployments — attach the domain in the dashboard as described
+below.
+
+### Run the setup script
+
+Double-click **`setup-cloudflare.cmd`**, or run:
+
+```bash
+python scripts/setup_cloudflare_secrets.py
+```
+
+The script asks for:
+
+| Prompt | Value |
+| --- | --- |
+| Cloudflare API token | paste the token (hidden) |
+| Cloudflare account | chosen automatically, or type the number |
+| Pages project | press Enter for `lotterysambad-help` |
+| Custom domain | press Enter for `lotterysambad.help`, or `-` to test Pages first |
+
+It then:
+
+1. verifies the token;
+2. creates the Pages project if it does not exist;
+3. stores `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as encrypted
+   GitHub secrets;
+4. stores `CLOUDFLARE_PROJECT_NAME` as a repository variable;
+5. attaches the custom domain when possible;
+6. starts the deploy workflow.
+
+The token is never written to disk or printed.
+
+### First deploy
+
+Watch the run in **Actions**. The relevant steps are:
+
+- `Prepare Cloudflare Pages bundle` — removes `dist/.htaccess`, `CNAME` and
+  `.nojekyll`, which are only needed by the cPanel/GitHub Pages fallbacks.
+- `Deploy to Cloudflare Pages` — uploads `dist/` with Wrangler.
+
+The preview URL is:
+
+```
+https://lotterysambad-help.pages.dev
+```
+
+For the custom domain: **Workers & Pages** → `lotterysambad-help` →
+**Custom domains** → **Set up a domain** → enter `lotterysambad.help` and accept
+the DNS change. Cloudflare replaces the current `A` records with the Pages
+records; the apex domain works through CNAME flattening and `www` is added
+automatically.
+
+> The free plan allows 500 deployments per month. The workflow deploys only
+> when draw data changes (normally 2–4 times a day), so this is well within the
+> limit.
+
+---
+
+## 3. cPanel FTP account (alternative)
 
 cPanel → **Files** → **FTP Accounts** → **Add FTP Account**
 
@@ -71,7 +158,7 @@ to use.
 
 ---
 
-## 3. Add GitHub Actions secrets
+## 4. cPanel FTP secrets
 
 Repository → **Settings** → **Secrets and variables** → **Actions** →
 **New repository secret**:
@@ -114,13 +201,14 @@ and is never written to disk or printed.
 
 ---
 
-## 4. Run the first deploy
+## 5. Run the first deploy
 
-Repository → **Actions** → **Refresh results and deploy** → **Run workflow** →
-`main` → **Run workflow**.
+The setup scripts start this automatically. To start it manually:
+**Actions** → **Refresh results and deploy** → **Run workflow** → `main` →
+**Run workflow**.
 
 The first run uploads the full site (685 files, about 80 MB uncompressed).
-Later runs upload only changed files (the action keeps a sync-state cache).
+Later runs upload only changed files.
 
 Watch for these steps:
 
@@ -128,17 +216,39 @@ Watch for these steps:
 - `Verify against official gazettes` — OCR-checks recent draws.
 - `Generate result images and PDFs` — only changed dates are rebuilt.
 - `Build site` — writes `dist/` with 133 pages.
-- `Deploy to cPanel` — FTP sync.
+- `Static QA` — validates links, assets and JSON.
+- `Deploy to Cloudflare Pages` — present when the Cloudflare secrets exist.
+- `Deploy to cPanel` — present when the four FTP secrets exist.
 - `Commit refreshed data` — persists verification state for the next run.
 
-If `Deploy to cPanel` is skipped, one of the four required secrets is missing.
-The workflow logs a warning listing exactly which ones are missing.
+A target is skipped when its secrets are missing. The `Check deployment
+configuration` step logs a warning that names exactly which values are absent.
 
 ---
 
-## 5. Point the domain at cPanel
+## 6. Point the domain at the deploy target
 
-The domain's DNS is managed outside this project. In the DNS control panel:
+### Cloudflare Pages
+
+If the setup script attached the domain successfully, nothing else is needed.
+Otherwise:
+
+1. **Workers & Pages** → `lotterysambad-help` → **Custom domains** →
+   **Set up a domain**.
+2. Enter `lotterysambad.help` and confirm the DNS change.
+3. Cloudflare creates the required records automatically (apex works through
+   CNAME flattening) and adds `www`.
+4. Wait for the domain status to become **Active**, then open
+   `https://lotterysambad.help`.
+
+SSL is automatic on Cloudflare Pages. There is no AutoSSL step and no
+`.htaccess` involved. Keep existing `MX`/TXT records if the domain also handles
+email.
+
+### cPanel
+
+The domain's DNS is managed in Cloudflare. Point these records at the cPanel
+server instead of the Pages project:
 
 | Type | Name | Value |
 | --- | --- | --- |
@@ -146,29 +256,31 @@ The domain's DNS is managed outside this project. In the DNS control panel:
 | `A` | `www` | cPanel server IPv4 address (or CNAME to `@`) |
 | `AAAA` | `@` | cPanel IPv6 address, only if the host provides one |
 
-Keep existing `MX`/TXT records if the domain also handles email.
+Set the proxy status to **DNS only** (grey cloud) during the first SSL setup,
+otherwise Cloudflare's Flexible SSL can cause a redirect loop.
 
 Then in cPanel:
 
 1. **Domains** → confirm `lotterysambad.help` is added and its document root
    matches `FTP_SERVER_DIR`.
 2. **SSL/TLS Status** → **Run AutoSSL** for the domain and `www`.
-3. Wait until `https://lotterysambad.help` loads without a certificate warning.
+3. Wait until `https://lotterysambad.help` loads without a certificate warning,
+   then switch the Cloudflare proxy back to **Proxied** (orange cloud) and set
+   SSL mode to **Full (strict)**.
 
 The generated `.htaccess` redirects `http://` and `www.` to
-`https://lotterysambad.help`. If AutoSSL has not issued a certificate yet,
-comment out the `http -> https` block in `src/build.mjs` (the `.htaccess`
-template), rebuild, and deploy; re-enable it once HTTPS works.
+`https://lotterysambad.help`. It skips the redirect when the request comes
+through Cloudflare (`CF-Ray` header), which prevents a redirect loop.
 
 ### Existing files in `public_html`
 
-The FTP sync does not delete unrelated files by default. If the directory has an
-old site, back it up and clear it before the first deploy so old `index.html` or
-`.htaccess` files do not conflict.
+Only relevant for the cPanel target. The FTP sync does not delete unrelated
+files by default. If the directory has an old site, back it up and clear it
+before the first deploy so old `index.html` or `.htaccess` files do not conflict.
 
 ---
 
-## 6. Verify the deployment
+## 7. Verify the deployment
 
 Run these against the live domain:
 
@@ -196,7 +308,7 @@ Also open the site on a phone and check:
 
 ---
 
-## 7. How the schedule works
+## 8. How the schedule works
 
 GitHub cron is UTC. The workflow runs:
 
@@ -210,8 +322,7 @@ GitHub cron is UTC. The workflow runs:
 | 20:30–21:10 | `*/15 15 * * *` |
 
 If no draw data or verification changed, the run exits before generating assets
-or deploying. That keeps most runs under a minute and avoids pointless FTP
-traffic.
+or deploying. That keeps most runs under a minute and avoids pointless deploys.
 
 GitHub's scheduler can be delayed by a few minutes at busy times. If exact
 minute-level publishing is critical, add a tiny VPS cron that calls the GitHub
@@ -220,9 +331,9 @@ the same.
 
 ---
 
-## 8. Manual deploy (fallback)
+## 9. Manual deploy (fallback)
 
-If Actions or FTP is unavailable:
+If Actions, Cloudflare Pages or FTP is unavailable:
 
 ```bash
 cd "D:/AI Websites/lotterysambad-help"
@@ -233,15 +344,38 @@ node src/build.mjs
 node pipeline/check_site.mjs
 ```
 
-Then upload the **contents** of `dist/` (not the folder itself) to the domain's
-document root with cPanel File Manager or FileZilla. Include the hidden
-`.htaccess` file.
+Then either:
+
+- **Cloudflare Pages** → project → **Create deployment** → upload the contents
+  of `dist/` (remove `.htaccess` first), or
+- **cPanel** → upload the **contents** of `dist/` (not the folder itself) to the
+  domain's document root with File Manager or FileZilla, including the hidden
+  `.htaccess` file.
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
-**403 Forbidden after deploy**
+**Cloudflare deploy fails with `Authentication error` / code 10000**
+The API token is invalid or lacks **Account → Cloudflare Pages → Edit**. Create
+a new custom token and run `setup-cloudflare.cmd` again.
+
+**Cloudflare deploy fails with `Project not found`**
+The `CLOUDFLARE_PROJECT_NAME` variable does not match the Pages project. The
+setup script creates `lotterysambad-help`; either create that project in the
+dashboard or update the repository variable.
+
+**Custom domain stays `Pending`**
+The domain must use Cloudflare nameservers (it already does), and no conflicting
+`A`/`CNAME` record may point elsewhere. Open the Pages custom-domain screen and
+follow the DNS instructions shown there. Propagation can take a few minutes.
+
+**`pages.dev` works but the real domain shows the old hosting page**
+The custom domain is not active yet, or DNS still points to the old cPanel
+server. Check **Workers & Pages → project → Custom domains** and the DNS
+records for `@` and `www`.
+
+**403 Forbidden after cPanel deploy**
 Check that `index.html` is in the document root and that `.htaccess` was
 uploaded. Some hosts disallow `Options -Indexes`; remove that block if the error
 log points to it.
@@ -260,12 +394,12 @@ FTPS, set `FTP_PROTOCOL=ftps-legacy` and the port from cPanel (often 990).
 
 **Site shows old content**
 HTML is sent with `max-age=0, must-revalidate`; a hard refresh should update it.
-Check that the deploy step actually uploaded `index.html` and that cPanel's
-document root is the folder being synced.
+Check that the deploy step actually uploaded `index.html`. For cPanel, confirm
+the document root is the folder being synced.
 
 **Wrong folder uploaded**
 `FTP_SERVER_DIR` is relative to the FTP login directory. Re-check the table in
-section 2.
+section 3.
 
 **Actions cannot push the data commit**
 Repository → Settings → Actions → General → Workflow permissions → select

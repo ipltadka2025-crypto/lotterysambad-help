@@ -338,6 +338,22 @@ writeFile(
 writeFile(
   "_headers",
   `/assets/*
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/assets/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+
+/assets/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+
+/assets/*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*.svg
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 /data/*

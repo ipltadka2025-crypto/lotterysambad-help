@@ -381,6 +381,21 @@ ${uniquePages
 `;
 writeFile("sitemap.xml", sitemap);
 
+// A valid sitemap index at the WordPress-style path. People habitually paste
+// /sitemap_index.xml into Search Console; serving a real 200 there is safer
+// than relying on Google to follow a redirect for a sitemap fetch.
+writeFile(
+  "sitemap_index.xml",
+  `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>${SITE}/sitemap.xml</loc>
+    <lastmod>${BUILT_DAY}</lastmod>
+  </sitemap>
+</sitemapindex>
+`,
+);
+
 writeFile(
   "robots.txt",
   `# LOTTERYSAMBAD.HELP
@@ -500,6 +515,12 @@ AddDefaultCharset UTF-8
   # www -> bare domain.
   RewriteCond %{HTTP_HOST} ^www\.lotterysambad\.help$ [NC]
   RewriteRule ^ https://lotterysambad.help%{REQUEST_URI} [L,R=301]
+
+  # Sitemap aliases. WordPress-style paths are the usual thing people paste
+  # into Search Console; send every dead variant to the one real sitemap.
+  RewriteRule ^wp-sitemap\.xml$ /sitemap.xml [L,R=301]
+  RewriteRule ^sitemap\.xml/$ /sitemap.xml [L,R=301]
+  RewriteRule ^sitemap$ /sitemap.xml [L,R=301]
 
   # http -> https on the canonical domain.
   # Cloudflare terminates TLS at the edge and may connect to the origin over

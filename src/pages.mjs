@@ -152,70 +152,171 @@ export function homePage() {
   const top = STATS.top4.slice(0, 6);
   const max = top[0]?.count || 1;
 
-  const body = `
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <span class="eyebrow"><span class="live-dot"></span> Lottery Sambad · ${esc(record.dateLabel)}</span>
-      <h1>Lottery Sambad result, <em>verified</em> before you share it.</h1>
-      <p class="lede">Today’s 1 PM, 6 PM and 8 PM winning numbers — cross-checked against the official Nagaland and Sikkim gazettes. Full prize tables, free result images and PDFs, and a ticket checker that covers the last 30 days.</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#today">See today’s results ${icon("arrow")}</a>
-        <a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check my ticket</a>
+  const boardCards = SLOTS.map((slot) => {
+    const draw = record.slots?.[slot];
+    const meta = SLOT[slot];
+    const a = assetPaths(date, slot);
+    const stateClass = draw ? (draw.verified ? "is-verified" : "is-live") : "is-waiting";
+    const second = draw?.prizes?.["2nd"] || [];
+    const thumbOk = draw && hasFile(a.thumb);
+    const latestSlot = ["8pm", "6pm", "1pm"].find((s) => record.slots?.[s]);
+    const thumb = thumbOk
+      ? `<a class="board-thumb" href="/result/${date}/${slot}/" tabindex="-1" aria-hidden="true"><picture><source srcset="${a.thumb}" type="image/webp"><img src="${a.png}" alt="" width="540" height="810" loading="lazy" decoding="async"></picture></a>`
+      : "";
+
+    if (!draw) {
+      return `<article class="board-card is-waiting" style="--accent: var(${meta.accent})" id="board-${slot}">
+      <header class="board-top">
+        <span class="slot-pill">${meta.label}</span>
+        <span class="board-state">${meta.state}</span>
+        <span class="status awaiting"><span class="dot"></span>Awaiting</span>
+      </header>
+      <p class="board-draw">${meta.state} ${meta.label} draw</p>
+      <div class="board-wait">
+        <span class="board-wait-label">Result awaited</span>
+        <span class="board-wait-time">Draw at ${meta.time} IST</span>
       </div>
-      ${ticker(date)}
-      <div class="countdown" data-countdown>
+      <footer class="board-foot">
+        <a class="btn btn-ghost btn-small" href="/results/${date}/#${slot}">Date page ${icon("arrow")}</a>
+      </footer>
+    </article>`;
+    }
+
+    return `<article class="board-card ${stateClass}${slot === latestSlot ? " is-latest" : ""}" style="--accent: var(${meta.accent})" id="board-${slot}" data-live-slot="${slot}">
+      <header class="board-top">
+        <span class="slot-pill">${meta.label}</span>
+        <span class="board-state">${meta.state}</span>
+        ${statusBadge(draw, { compact: true })}
+      </header>
+      <p class="board-draw">${slot === latestSlot ? `<span class="latest-tag">Latest</span> ` : ""}<a href="/result/${date}/${slot}/">${esc(displayName(draw))}</a></p>
+      <div class="board-main">
+        <div class="board-info">
+          <div class="board-first">
+            <span class="board-series">${esc(draw.series)}</span>
+            <a class="board-number" href="/result/${date}/${slot}/" data-live-number="${slot}">${esc(draw.first)}</a>
+          </div>
+          <p class="board-prize">1st Prize · <b>${AMOUNTS["1st"]}</b> · Draw ${esc(draw.drawNumber)}</p>
+          <div class="board-second" aria-label="Second prize numbers">
+            ${second.slice(0, 5).map((n) => `<span>${esc(n)}</span>`).join("")}
+            ${second.length > 5 ? `<span class="more">+${second.length - 5}</span>` : ""}
+          </div>
+        </div>
+        ${thumb}
+      </div>
+      <footer class="board-foot">
+        <a class="btn btn-primary btn-small" href="/result/${date}/${slot}/">Full chart ${icon("arrow")}</a>
+        <div class="actions">
+          <a class="icon-btn" href="${a.png}" download aria-label="Download ${meta.label} result image">${icon("image")}</a>
+          <a class="icon-btn" href="${a.pdf}" download aria-label="Download ${meta.label} result PDF">${icon("pdf")}</a>
+        </div>
+      </footer>
+    </article>`;
+  }).join("");
+
+  const dateStrip = `<div class="board-strip" role="navigation" aria-label="Recent result dates">
+    ${ARCHIVE_DATES.slice(0, 8)
+      .map((d) => {
+        const rec = RECORDS.get(d);
+        const count = rec?.slotCount || 0;
+        const dots = SLOTS.map((s) => `<i class="${rec?.slots?.[s] ? "on" : ""} s${s.replace("pm", "")}"></i>`).join("");
+        const month = new Date(`${d}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "short" });
+        return `<a class="strip-date${d === date ? " today" : ""}" href="/results/${d}/">
+        <span class="sd-day">${d.slice(8, 10)}</span>
+        <span class="sd-month">${month}</span>
+        <span class="sd-dots" aria-hidden="true">${dots}</span>
+        <span class="sd-count">${count}/3</span>
+      </a>`;
+      })
+      .join("")}
+    <a class="strip-more" href="/results/">30 days ${icon("arrow")}</a>
+  </div>`;
+
+  const publishedLine = todaySlots.length
+    ? todaySlots
+        .map(
+          (s) =>
+            `${SLOT[s].label} ${SLOT[s].state} draw (series <strong>${esc(record.slots[s].series)}</strong>, first prize <strong>${esc(record.slots[s].first)}</strong>)`,
+        )
+        .join(", ")
+    : "no draw has been published yet";
+  const pendingSlots = SLOTS.filter((s) => !record.slots?.[s]);
+  const nextDrawText = pendingSlots.length
+    ? `The ${SLOT[pendingSlots[0]].label} ${SLOT[pendingSlots[0]].state} draw is next at ${SLOT[pendingSlots[0]].time} IST, and its result is expected by ${SLOT[pendingSlots[0]].result} IST.`
+    : `All three draws for ${record.dateLabel} are published. The next result is the 1 PM Nagaland draw on the following day.`;
+  const brief = `<section class="section" id="brief">
+  <div class="wrap">
+    <div class="two-col brief">
+      <div class="prose">
+        <span class="eyebrow">Updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))} IST</span>
+        <h2>Lottery Sambad result ${esc(record.dateLabel)}: the full picture</h2>
+        <p>Every Lottery Sambad day carries three separate draws, and they do not share numbers. On ${esc(record.weekday)}, ${esc(record.dateLabel)}, the published results are ${publishedLine}. Each draw has its own series letter, its own five-digit first prize, ten second-prize numbers and a full 2nd–5th prize table. Treat them as three different lotteries that happen to run on the same day.</p>
+        <p>${nextDrawText} Results usually appear 15–45 minutes after a draw closes, and the board above refreshes automatically, so there is no need to reload this page repeatedly or chase screenshots on social media. If you only need one number, the <a href="/checker/">free ticket checker</a> compares your five digits against all five prize tiers in a single step.</p>
+        <p>Verification matters more than speed. A result is marked <strong>gazette verified</strong> only after our OCR pass finds the series, the first-prize number and at least eight of the ten second-prize numbers in the official state PDF. Until then the draw is shown as <em>verification pending</em> — the numbers are still usable, but we do not put a verified badge on them. The <a href="/about/#methodology">methodology page</a> explains the exact thresholds, and every draw page links to the source gazette so you can confirm it yourself.</p>
+        <p>If you do win, keep the original ticket safe and claim within 30 days at the official ${esc(SLOT[pendingSlots[0] || "1pm"].state)} lottery office. No legitimate agent will ask for a fee before releasing a prize. The <a href="/blog/how-to-claim-lottery-sambad-prize/">prize claim walkthrough</a> lists the documents you actually need, and the <a href="/blog/lottery-sambad-result-time-table/">time table guide</a> covers holiday timings.</p>
+      </div>
+      <aside class="panel brief-facts" aria-label="Today at a glance">
+        <span class="eyebrow muted">At a glance</span>
+        <dl>
+          <div><dt>Result date</dt><dd>${esc(prettyDate(date))}</dd></div>
+          <div><dt>Weekday</dt><dd>${esc(record.weekday)}</dd></div>
+          <div><dt>Draws published</dt><dd>${todaySlots.length} of 3</dd></div>
+          <div><dt>Gazette verified</dt><dd>${verifiedToday} of ${todaySlots.length || 0}</dd></div>
+          <div><dt>Archive depth</dt><dd>${ARCHIVE_DATES.length} dates · ${STATS.draws} draws</dd></div>
+          <div><dt>Next draw</dt><dd>${pendingSlots.length ? `${SLOT[pendingSlots[0]].time} IST` : "Tomorrow · 1:00 PM IST"}</dd></div>
+        </dl>
+        <div class="brief-links">
+          <a class="link-arrow" href="/results/${date}/">All draws for ${esc(shortDate(date))} ${icon("arrow")}</a>
+          <a class="link-arrow" href="/results/">30-day result archive ${icon("arrow")}</a>
+          <a class="link-arrow" href="/statistics/">Number frequency report ${icon("arrow")}</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>`;
+
+  const body = `
+<section class="board" id="today">
+  <div class="wrap">
+    <div class="board-head">
+      <div class="board-title">
+        <span class="board-eyebrow"><span class="live-dot gold"></span> Lottery Sambad · ${esc(record.weekday)}</span>
+        <h1>Lottery Sambad result <em>${esc(record.dateLabel)}</em></h1>
+        <p class="board-sub">${todaySlots.length} of 3 draws published${todaySlots.length ? ` · ${verifiedToday} gazette-verified` : ""} · updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</p>
+      </div>
+      <div class="countdown board-countdown" data-countdown>
         <span class="live-dot gold"></span>
         <span data-countdown-text>Calculating the next draw…</span>
       </div>
-      <div class="trust-row">
-        <span>${icon("shield")} Gazette cross-check</span>
-        <span>${icon("clock")} Published in minutes</span>
-        <span>${icon("download")} Free image & PDF</span>
-        <span>${icon("lock")} No signup, no payment</span>
+    </div>
+    <div class="board-grid">${boardCards}</div>
+    ${dateStrip}
+    <div class="board-meta-row">
+      <div class="notice board-notice">
+        ${icon("info")}
+        <span><b>${todaySlots.length} of 3 results published</b> for ${esc(record.dateLabel)}${todaySlots.length ? `, ${verifiedToday} gazette-verified` : ""}. Results usually appear 15–45 minutes after each draw and this board updates automatically.</span>
+      </div>
+      <div class="board-checker" aria-labelledby="board-checker-title">
+        <span class="eyebrow muted">Ticket checker</span>
+        <h2 id="board-checker-title">Did your number win?</h2>
+        ${checkerForm({ id: "board-checker" })}
       </div>
     </div>
-    <aside class="checker-card" aria-labelledby="home-checker-title">
-      <span class="eyebrow muted">Ticket checker</span>
-      <h2 id="home-checker-title">Did your number win?</h2>
-      <p class="sub">Enter your 5-digit ticket number and choose the draw. We check all five prize tiers in your browser.</p>
-      ${checkerForm({ id: "home-checker" })}
-    </aside>
   </div>
 </section>
 
 <section class="quick-section" id="quick">
   <div class="wrap">
     <div class="quick-grid">
-      <a class="quick-card" href="#today"><span class="ic">${icon("spark")}</span><span><b>Today’s result</b><span>1 PM · 6 PM · 8 PM</span></span></a>
       <a class="quick-card" href="/results/"><span class="ic">${icon("calendar")}</span><span><b>Old results</b><span>30-day date archive</span></span></a>
       <a class="quick-card" href="/checker/"><span class="ic">${icon("ticket")}</span><span><b>Ticket checker</b><span>Check all 5 prizes</span></span></a>
+      <a class="quick-card" href="/statistics/"><span class="ic">${icon("chart")}</span><span><b>Statistics</b><span>Number frequency</span></span></a>
       <a class="quick-card" href="/blog/"><span class="ic">${icon("book")}</span><span><b>Guides</b><span>${BLOG_POSTS.length} explainers</span></span></a>
     </div>
-    <p class="fresh-line">${icon("clock")} Page updated <strong>${esc(index.generatedAtLabel || timeLabel(index.generatedAt) || prettyDate(LATEST_DATE))}</strong> · Results for <strong>${esc(prettyDate(LATEST_DATE))}</strong> · Guides reviewed <strong>${esc(prettyDate(BLOG_POSTS[0]?.updated || LATEST_DATE))}</strong></p>
+    <p class="fresh-line">${icon("clock")} Page updated <strong>${esc(index.generatedAtLabel || timeLabel(index.generatedAt) || prettyDate(LATEST_DATE))}</strong> · Guides reviewed <strong>${esc(prettyDate(BLOG_POSTS[0]?.updated || LATEST_DATE))}</strong></p>
   </div>
 </section>
 
-<section class="section" id="today">
-  <div class="wrap">
-    <div class="section-head">
-      <div>
-        <span class="eyebrow">${isToday ? "Today" : "Latest results"} · ${esc(record.weekday)}, ${esc(record.dateLabel)}</span>
-        <h2>Lottery Sambad result today — 1 PM, 6 PM &amp; 8 PM</h2>
-        <p>Three draws, three states of mind. Open any draw for the complete 2nd–5th prize tables, the official gazette link and a downloadable result card.</p>
-      </div>
-      <a class="link-arrow" href="/results/${date}/">Open the date page ${icon("arrow")}</a>
-    </div>
-    <div class="draw-grid">${SLOTS.map((s) => drawCard(date, s)).join("")}</div>
-    <div class="pill-row" style="margin-top:18px">
-      ${SLOTS.filter((s) => record.slots?.[s]).map((s) => `<a class="pill" href="/result/${date}/${s}/">Lottery Sambad ${SLOT[s].label} result ${isToday ? "today" : shortDate(date)}</a>`).join("")}
-    </div>
-    <div class="notice" style="margin-top:20px">
-      ${icon("info")}
-      <span><b>${todaySlots.length} of 3 results published</b> for ${esc(record.dateLabel)}${todaySlots.length ? `, ${verifiedToday} gazette-verified` : ""}. Missing draws are usually published 15–45 minutes after the draw time. This page refreshes automatically when a new result is available.</span>
-    </div>
-  </div>
-</section>
+${brief}
 
 <section class="section section-alt" id="archive">
   <div class="wrap">

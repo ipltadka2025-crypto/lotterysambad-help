@@ -136,7 +136,7 @@
   /* ---------------------------------------------------------------- */
 
   const drawer = $("[data-drawer]");
-  const menuOpen = $("[data-menu-open]");
+  const menuOpeners = $$("[data-menu-open]");
   let lastFocus = null;
 
   function openDrawer() {
@@ -144,7 +144,7 @@
     lastFocus = document.activeElement;
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
-    if (menuOpen) menuOpen.setAttribute("aria-expanded", "true");
+    menuOpeners.forEach((button) => button.setAttribute("aria-expanded", "true"));
     document.body.style.overflow = "hidden";
     const first = drawer.querySelector(".drawer-close");
     window.setTimeout(() => first?.focus(), 30);
@@ -154,12 +154,12 @@
     if (!drawer) return;
     drawer.classList.remove("open");
     drawer.setAttribute("aria-hidden", "true");
-    if (menuOpen) menuOpen.setAttribute("aria-expanded", "false");
+    menuOpeners.forEach((button) => button.setAttribute("aria-expanded", "false"));
     document.body.style.overflow = "";
     if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
   }
 
-  menuOpen?.addEventListener("click", openDrawer);
+  menuOpeners.forEach((button) => button.addEventListener("click", openDrawer));
   $$("[data-menu-close]").forEach((el) => el.addEventListener("click", closeDrawer));
 
   drawer?.addEventListener("keydown", (event) => {

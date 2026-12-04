@@ -182,7 +182,16 @@ jobs:
           git add data/draws data/index.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
-          else
-            git commit -m "data: refresh $(date -u +'%Y-%m-%dT%H:%MZ')"
-            git push
+            exit 0
           fi
+          git commit -m "data: refresh $(date -u +'%Y-%m-%dT%H:%MZ')"
+          for attempt in 1 2 3; do
+            if git push; then
+              echo "Data pushed on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected; rebasing on origin/main (attempt $attempt)."
+            git pull --rebase --autostash origin main
+          done
+          echo "Could not push refreshed data after 3 attempts." >&2
+          exit 1

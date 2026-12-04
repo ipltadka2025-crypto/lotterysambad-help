@@ -28,6 +28,14 @@ import {
 } from "./pages.mjs";
 
 import {
+  blogIndexPage,
+  blogPostPage,
+  blogSitemapEntries,
+  POSTS as BLOG_POSTS,
+  postUrl as blogPostUrl,
+} from "./blog.mjs";
+
+import {
   SITE,
   SITE_NAME,
   EMAIL,
@@ -109,7 +117,7 @@ fs.mkdirSync(DIST, { recursive: true });
 
 fs.cpSync(path.join(SRC, "static"), DIST, { recursive: true });
 
-for (const dir of ["results", "og", "icons"]) {
+for (const dir of ["results", "og", "icons", "blog"]) {
   const from = path.join(ASSETS, dir);
   if (fs.existsSync(from)) {
     fs.cpSync(from, path.join(DIST, "assets", dir), { recursive: true });
@@ -160,6 +168,22 @@ writePage("/how-to-check/", howToCheckPage(), BUILT_DAY, 0.7, "monthly");
 writePage("/about/", aboutPage(), BUILT_DAY, 0.5, "monthly");
 writePage("/faq/", faqPage(), BUILT_DAY, 0.6, "monthly");
 writePage("/contact/", contactPage(), BUILT_DAY, 0.4, "yearly");
+
+/* ------------------------------------------------------------------ */
+/* blog                                                                */
+/* ------------------------------------------------------------------ */
+
+writePage("/blog/", blogIndexPage(), BUILT_DAY, 0.8, "weekly");
+for (const post of BLOG_POSTS) {
+  writePage(
+    blogPostUrl(post),
+    blogPostPage(post),
+    post.updated,
+    0.7,
+    "monthly",
+    [{ loc: post.hero, title: post.title }],
+  );
+}
 
 for (const kind of ["disclaimer", "privacy", "terms"]) {
   writePage(`/${kind}/`, legalPage(kind), BUILT_DAY, 0.3, "yearly");
@@ -531,12 +555,25 @@ feedItems.sort((a, b) => (a.date === b.date ? a.slot.localeCompare(b.slot) : b.d
 const feed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>${esc(SITE_NAME)} — Lottery Sambad results</title>
+  <title>${esc(SITE_NAME)} — Lottery Sambad results &amp; guides</title>
   <link>${SITE}/</link>
-  <description>Gazette-verified Lottery Sambad results for the 1 PM, 6 PM and 8 PM draws.</description>
+  <description>Gazette-verified Lottery Sambad results for the 1 PM, 6 PM and 8 PM draws, plus original guides to checking, claims and verification.</description>
   <language>en-in</language>
   <lastBuildDate>${new Date(BUILT_AT).toUTCString()}</lastBuildDate>
   <atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml"/>
+${BLOG_POSTS.slice(0, 10)
+  .map((post) => {
+    const url = canonical(blogPostUrl(post));
+    return `  <item>
+    <title>${esc(post.title)}</title>
+    <link>${url}</link>
+    <guid isPermaLink="true">${url}</guid>
+    <pubDate>${new Date(`${post.published}T09:00:00+05:30`).toUTCString()}</pubDate>
+    <category>Guides</category>
+    <description>${esc(post.description)}</description>
+  </item>`;
+  })
+  .join("\n")}
 ${feedItems
   .slice(0, 30)
   .map(({ date, slot, draw, record }) => {

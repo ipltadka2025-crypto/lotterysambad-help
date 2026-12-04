@@ -223,6 +223,7 @@ const ICON_PATHS = {
   play: '<path d="m9 6 9 6-9 6Z"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
   smartphone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+  book: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5Z"/><path d="M4 17.5h16"/><path d="M8 7h8M8 11h6"/>',
   gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-1.5 0-4-.5-4-2.5S10.5 3 12 8Zm0 0c1.5 0 4-.5 4-2.5S13.5 3 12 8Z"/>',
 };
 
@@ -333,6 +334,7 @@ function navItems(lang = "en") {
       ["/checker/", "টিকিট চেকার"],
       ["/statistics/", "পরিসংখ্যান"],
       ["/how-to-check/", "কীভাবে দেখবেন"],
+      ["/blog/", "গাইড"],
     ];
   }
   return [
@@ -341,6 +343,7 @@ function navItems(lang = "en") {
     ["/checker/", "Ticket checker"],
     ["/statistics/", "Statistics"],
     ["/how-to-check/", "How to check"],
+    ["/blog/", "Guides"],
   ];
 }
 
@@ -453,6 +456,7 @@ function footer(lang = "en") {
         <h2>${bn ? "সাইট" : "Site"}</h2>
         <div class="footer-links">
           <a href="/about/">${bn ? "আমাদের সম্পর্কে" : "About & methodology"}</a>
+          <a href="/blog/">${bn ? "গাইড ও ব্লগ" : "Guides & blog"}</a>
           <a href="/contact/">${bn ? "যোগাযোগ" : "Contact"}</a>
           <a href="/disclaimer/">${bn ? "ডিসক্লেইমার" : "Disclaimer"}</a>
           <a href="/privacy/">${bn ? "প্রাইভেসি" : "Privacy"}</a>
@@ -462,12 +466,85 @@ function footer(lang = "en") {
     </div>
     <div class="footer-bottom">
       <p><strong>${SITE_NAME}</strong> is an independent result archive. We are not affiliated with, endorsed by, or operated by the Nagaland State Lotteries, Sikkim State Lotteries, or any government body. We do not sell lottery tickets and never ask for money to release a prize. Results are transcribed from official gazettes and provided for information only — always confirm with the official source. Lottery participation is restricted to adults 18+ and is prohibited in several Indian states. Play responsibly.</p>
+      <p class="footer-updated">Results last updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt) || LATEST_DATE)} · Archive covers ${ARCHIVE_DATES.length} dates through ${esc(prettyDate(LATEST_DATE))} · <a href="/blog/">Guides updated 4 December 2026</a></p>
       <span class="age-badge">18+</span>
     </div>
   </div>
 </footer>
 <div class="toast" data-toast role="status" aria-live="polite"></div>
 <canvas class="confetti-canvas" data-confetti aria-hidden="true"></canvas>`;
+}
+
+const DEFAULT_KEYWORDS = [
+  "lottery sambad",
+  "lottery sambad result",
+  "lottery sambad result today",
+  "lottery sambad 1pm result",
+  "lottery sambad 6pm result",
+  "lottery sambad 8pm result",
+  "lottery sambad old results",
+  "lottery sambad result 2026",
+  "lottery sambad ticket checker",
+  "lottery sambad winning numbers",
+  "lottery sambad prize list",
+  "lottery sambad 1 pm nagaland",
+  "lottery sambad 6 pm sikkim",
+  "lottery sambad 8 pm nagaland",
+  "dear lottery result today",
+  "dear lottery 1pm result",
+  "dear lottery 6pm result",
+  "dear lottery 8pm result",
+  "nagaland state lottery result",
+  "sikkim state lottery result",
+  "nagaland lottery result today",
+  "sikkim lottery result today",
+  "lottery result today",
+  "today lottery result",
+  "lottery sambad live result",
+  "lottery sambad result pdf",
+  "lottery sambad result image",
+  "lottery sambad gazette",
+  "lottery sambad verification",
+  "lottery sambad 30 day archive",
+  "lottery sambad result date wise",
+  "lottery sambad first prize",
+  "lottery sambad second prize",
+  "lottery sambad consolation prize",
+  "lottery sambad series number",
+  "lottery sambad result time",
+  "lottery sambad thursday result",
+  "lottery sambad result today 1pm 6pm 8pm",
+  "lottery sambad result today live",
+  "lottery sambad result today nagaland sikkim",
+  "lottery sambad result today 2026",
+  "lottery sambad result yesterday",
+  "lottery sambad result archive",
+  "lottery sambad result check",
+  "lottery sambad ticket check",
+  "lottery sambad prize claim",
+  "lottery sambad tax",
+  "lottery sambad guides",
+];
+
+function bottomNav(lang = "en", pagePath = "/") {
+  const bn = lang === "bn";
+  const items = [
+    ["/", bn ? "আজ" : "Today", "spark"],
+    ["/results/", bn ? "আর্কাইভ" : "Archive", "calendar"],
+    ["/checker/", bn ? "চেকার" : "Checker", "ticket"],
+    ["/blog/", bn ? "গাইড" : "Guides", "book"],
+  ];
+  const isActive = (href) =>
+    href === "/" ? pagePath === "/" || pagePath === "/bn/" : pagePath.startsWith(href);
+  return `<nav class="bottom-nav" aria-label="${bn ? "দ্রুত নেভিগেশন" : "Quick navigation"}">
+    ${items
+      .map(
+        ([href, label, iconName]) =>
+          `<a href="${href}"${isActive(href) ? ' class="active" aria-current="page"' : ""}>${icon(iconName)}<span>${label}</span></a>`,
+      )
+      .join("")}
+    <button type="button" data-menu-open aria-label="${bn ? "আরও মেনু" : "More menu"}" aria-expanded="false" aria-controls="drawer">${icon("menu")}<span>${bn ? "আরও" : "More"}</span></button>
+  </nav>`;
 }
 
 function layout({
@@ -482,9 +559,18 @@ function layout({
   noindex = false,
   active = "",
   preload = [],
+  keywords = [],
+  article = null,
 }) {
   const url = canonical(pagePath);
   const og = ogImage.startsWith("http") ? ogImage : SITE + ogImage;
+  const keywordList = [...new Set([...DEFAULT_KEYWORDS, ...keywords])].join(", ");
+  const articleMeta = article
+    ? `<meta property="article:published_time" content="${attr(article.published)}">
+<meta property="article:modified_time" content="${attr(article.modified)}">
+<meta property="article:section" content="${attr(article.section || "Lottery results")}">
+${(article.tags || []).slice(0, 8).map((tag) => `<meta property="article:tag" content="${attr(tag)}">`).join("\n")}`
+    : "";
   const schema = jsonLd.length
     ? `<script type="application/ld+json">${JSON.stringify(
         jsonLd.length === 1 ? jsonLd[0] : { "@context": "https://schema.org", "@graph": jsonLd },
@@ -504,6 +590,9 @@ function layout({
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${attr(description)}">
+<meta name="keywords" content="${attr(keywordList)}">
+<meta name="news_keywords" content="${attr(keywordList)}">
+<meta name="author" content="${SITE_NAME} editorial team">
 <link rel="canonical" href="${url}">
 <meta name="robots" content="${noindex ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1"}">
 <meta name="theme-color" content="#07110e">
@@ -516,6 +605,8 @@ function layout({
 <meta property="og:image" content="${og}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${attr(title)}">
+${articleMeta}
 <meta property="og:locale" content="${lang === "bn" ? "bn_IN" : "en_IN"}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${attr(title)}">
@@ -527,7 +618,7 @@ function layout({
 <link rel="alternate" type="application/rss+xml" title="Lottery Sambad results" href="/feed.xml">
 ${preloads}
 <link rel="stylesheet" href="/assets/site.css">
-${lang === "en" ? `<link rel="alternate" hreflang="en-IN" href="${url}"><link rel="alternate" hreflang="bn-IN" href="${SITE}/bn/">` : `<link rel="alternate" hreflang="bn-IN" href="${url}"><link rel="alternate" hreflang="en-IN" href="${SITE}/">`}
+${lang === "en" ? `<link rel="alternate" hreflang="en-IN" href="${url}"><link rel="alternate" hreflang="bn-IN" href="${SITE}/bn/"><link rel="alternate" hreflang="x-default" href="${SITE}/">` : `<link rel="alternate" hreflang="bn-IN" href="${url}"><link rel="alternate" hreflang="en-IN" href="${SITE}/"><link rel="alternate" hreflang="x-default" href="${SITE}/">`}
 ${schema}
 </head>
 <body class="${lang === "bn" ? "lang-bn" : ""}">
@@ -535,6 +626,7 @@ ${schema}
 ${header(lang, active)}
 <main id="main">${body}</main>
 ${footer(lang)}
+${bottomNav(lang, pagePath)}
 <script src="/assets/site.js" defer></script>
 </body>
 </html>`;
@@ -592,10 +684,12 @@ function drawCard(date, slot) {
   }
   const a = assetPaths(date, slot);
   const second = draw.prizes?.["2nd"] || [];
+  const thumbOk = hasFile(a.thumb);
   return `<article class="draw-card" style="${slotStyle(slot)}" id="card-${slot}">
     <div class="draw-card-top"><span class="slot-pill">${meta.label}</span><span class="state">${meta.state}</span>${statusBadge(draw, { compact: true })}</div>
     <h3><a href="/result/${date}/${slot}/">${esc(displayName(draw))}</a></h3>
     <div class="first-line"><span class="series-badge">${esc(draw.series)}</span><span class="first-number">${esc(draw.first)}</span></div>
+    ${thumbOk ? `<a class="draw-card-media" href="/result/${date}/${slot}/" tabindex="-1" aria-hidden="true"><picture><source srcset="${a.thumb}" type="image/webp"><img src="${a.png}" alt="${esc(meta.label)} ${esc(meta.state)} Lottery Sambad result for ${esc(shortDate(date))}" width="540" height="810" loading="lazy" decoding="async"></picture></a>` : ""}
     <div class="amount">1st prize <b>${AMOUNTS["1st"]}</b> · Draw ${esc(draw.drawNumber)}</div>
     <div class="mini-numbers" aria-label="Second prize numbers">
       ${second.slice(0, 4).map((n) => `<span>${esc(n)}</span>`).join("")}

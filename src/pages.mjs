@@ -52,6 +52,8 @@ import {
   FAQ_ITEMS,
 } from "./site.mjs";
 
+import { POSTS as BLOG_POSTS, postUrl as blogPostUrl } from "./blog.mjs";
+
 /* ------------------------------------------------------------------ */
 /* shared page pieces                                                  */
 /* ------------------------------------------------------------------ */
@@ -182,6 +184,18 @@ export function homePage() {
   </div>
 </section>
 
+<section class="quick-section" id="quick">
+  <div class="wrap">
+    <div class="quick-grid">
+      <a class="quick-card" href="#today"><span class="ic">${icon("spark")}</span><span><b>Today’s result</b><span>1 PM · 6 PM · 8 PM</span></span></a>
+      <a class="quick-card" href="/results/"><span class="ic">${icon("calendar")}</span><span><b>Old results</b><span>30-day date archive</span></span></a>
+      <a class="quick-card" href="/checker/"><span class="ic">${icon("ticket")}</span><span><b>Ticket checker</b><span>Check all 5 prizes</span></span></a>
+      <a class="quick-card" href="/blog/"><span class="ic">${icon("book")}</span><span><b>Guides</b><span>${BLOG_POSTS.length} explainers</span></span></a>
+    </div>
+    <p class="fresh-line">${icon("clock")} Page updated <strong>${esc(index.generatedAtLabel || timeLabel(index.generatedAt) || prettyDate(LATEST_DATE))}</strong> · Results for <strong>${esc(prettyDate(LATEST_DATE))}</strong> · Guides reviewed <strong>${esc(prettyDate(BLOG_POSTS[0]?.updated || LATEST_DATE))}</strong></p>
+  </div>
+</section>
+
 <section class="section" id="today">
   <div class="wrap">
     <div class="section-head">
@@ -273,6 +287,31 @@ export function homePage() {
   </div>
 </section>
 
+<section class="section" id="schedule">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Draw schedule · ${esc(prettyDate(LATEST_DATE))}</span>
+        <h2>Lottery Sambad result time table for ${esc(weekdayOf(LATEST_DATE))}</h2>
+        <p>All three draws run every day, including Sundays and public holidays. Results normally appear 15–45 minutes after the draw; the table below shows today’s status and where each result is published.</p>
+      </div>
+      <a class="link-arrow" href="/blog/lottery-sambad-result-time-table/">Full timetable guide ${icon("arrow")}</a>
+    </div>
+    <div class="table-scroll">
+      <table class="post-table schedule-table">
+        <caption>Schedule for ${esc(prettyDate(LATEST_DATE))} · all times IST</caption>
+        <thead><tr><th scope="col">Draw</th><th scope="col">State</th><th scope="col">Draw time</th><th scope="col">Result by</th><th scope="col">Status on ${esc(shortDate(LATEST_DATE))}</th><th scope="col">Open</th></tr></thead>
+        <tbody>
+          ${SLOTS.map((s) => {
+            const d = record.slots?.[s];
+            return `<tr><td><strong>${SLOT[s].label}</strong></td><td>${SLOT[s].state}</td><td>${SLOT[s].time}</td><td>${SLOT[s].result}</td><td>${d ? (d.verified ? "Published · gazette verified" : "Published · verification pending") : "Awaiting publication"}</td><td>${d ? `<a href="/result/${date}/${s}/">Result</a>` : `<a href="/results/${date}/#${s}">Date page</a>`}</td></tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
 <section class="section" id="how">
   <div class="wrap">
     <div class="section-head">
@@ -292,6 +331,34 @@ export function homePage() {
   </div>
 </section>
 
+<section class="section" id="guides">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Guides · reviewed ${esc(prettyDate(BLOG_POSTS[0]?.updated || LATEST_DATE))}</span>
+        <h2>Understand the result before you trust it</h2>
+        <p>Long-form explainers on ticket checking, prize claims, gazette verification and tax — written for Indian readers, with real dates and no “sure shot” predictions.</p>
+      </div>
+      <a class="link-arrow" href="/blog/">All ${BLOG_POSTS.length} guides ${icon("arrow")}</a>
+    </div>
+    <div class="post-grid">
+      ${BLOG_POSTS.slice(0, 3)
+        .map(
+          (post) => `<article class="post-card">
+        <a class="post-card-media" href="${blogPostUrl(post)}" tabindex="-1" aria-hidden="true"><img class="post-cover" src="${esc(post.hero)}" alt="${esc(post.heroAlt || post.title)}" width="1200" height="630" loading="lazy" decoding="async"></a>
+        <div class="post-card-body">
+          <div class="post-meta compact"><span class="post-cat">${esc(post.category)}</span><time datetime="${esc(post.updated)}">Updated ${esc(shortDate(post.updated))}</time><span>${post.readingTime || 9} min</span></div>
+          <h3><a href="${blogPostUrl(post)}">${esc(post.title)}</a></h3>
+          <p>${esc(post.description)}</p>
+          <a class="link-arrow" href="${blogPostUrl(post)}">Read the guide ${icon("arrow")}</a>
+        </div>
+      </article>`,
+        )
+        .join("")}
+    </div>
+  </div>
+</section>
+
 <section class="section section-alt" id="faq">
   <div class="wrap faq">
     <div>
@@ -305,12 +372,23 @@ export function homePage() {
 </section>`;
 
   return layout({
-    title: "Lottery Sambad Result Today — 1 PM, 6 PM & 8 PM (Verified)",
-    description:
-      "Lottery Sambad results for today’s 1 PM Nagaland, 6 PM Sikkim and 8 PM Nagaland draws. Full winning numbers, ticket checker, result images and PDFs — cross-checked against the official gazette.",
+    title: `Lottery Sambad Result Today ${shortDate(LATEST_DATE)} — 1 PM, 6 PM & 8 PM`,
+    description: `Lottery Sambad result today (${record.dateLabel}): 1 PM Nagaland, 6 PM Sikkim and 8 PM winning numbers, full prize tables, ticket checker, result images and PDFs — gazette verified.`,
     path: "/",
     body,
     ogImage: "/assets/og/default.png",
+    keywords: [
+      `lottery sambad result today ${shortDate(LATEST_DATE)}`,
+      `lottery sambad result ${ddmmyyyy(LATEST_DATE)}`,
+      `lottery sambad 1pm result today`,
+      `lottery sambad 6pm result today`,
+      `lottery sambad 8pm result today`,
+      "dear lottery result today",
+      "nagaland lottery result today",
+      "sikkim lottery result today",
+      "lottery sambad live result today",
+      "lottery sambad result image",
+    ],
     jsonLd: homeJsonLd(),
     preload: ["/assets/fonts/sora-latin.woff2", "/assets/fonts/fraunces-semibold.woff2"],
   });

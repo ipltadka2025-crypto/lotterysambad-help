@@ -180,11 +180,13 @@ Optional repository **variables** (same screen → **Variables**):
 | `FTP_SECURITY` | `loose` | Keep `loose` while the host serves a self-signed / mismatched certificate |
 | `FTP_PORT` | `21` | Use the port shown in cPanel's FTP configuration |
 
-> The cPanel host was tested with `AUTH TLS` and answers `234 AUTH TLS OK` on
-> port 21, so `FTP_PROTOCOL=ftps`, `FTP_SECURITY=loose`, `FTP_PORT=21` works.
-> The current deploy uses plain `ftp`; switching the variable to `ftps` encrypts
-> the username and password in transit. If a deploy ever fails with a TLS error,
-> set `FTP_PROTOCOL=ftp` again — plain FTP still works, it is just less private.
+> The cPanel host answers `234 AUTH TLS OK` on port 21, so the deploy runs over
+> explicit FTPS with `FTP_PROTOCOL=ftps`, `FTP_SECURITY=loose` and
+> `FTP_PORT=21`. The username and password are encrypted in transit. This was
+> verified end to end: after switching the variable from `ftp` to `ftps`, the
+> "Deploy to cPanel" step completed successfully (workflow run #12).
+> If a deploy ever fails with a TLS error, set `FTP_PROTOCOL=ftp` again —
+> plain FTP still works, it is just less private.
 
 ### One-command setup (optional)
 
@@ -200,6 +202,16 @@ The script asks for the FTP host, username, password and server directory,
 tests the connection, stores the four encrypted secrets, sets the three
 variables and starts the deploy workflow. The password is hidden while typing
 and is never written to disk or printed.
+
+The connection test uses the same protocol names as the deploy action:
+`ftps` (explicit `AUTH TLS`), `ftps-legacy` (implicit TLS, usually port 990)
+and `ftp` (plain). In the default `auto` mode it tries explicit TLS first, then
+implicit TLS, and only falls back to plain FTP when the host offers no
+encrypted mode. Pass `--protocol` to force one mode:
+
+```bash
+python scripts/setup_ftp_secrets.py --protocol ftps
+```
 
 ---
 
@@ -395,6 +407,11 @@ Set `FTP_PROTOCOL=ftps` and `FTP_SECURITY=loose` (explicit FTPS on port 21). If
 the host instead uses implicit FTPS, set `FTP_PROTOCOL=ftps-legacy` and the port
 from cPanel (often 990). `strict` only works when the certificate matches the
 hostname — this server's certificate does not, so keep `loose`.
+
+**`AUTH TLS` is refused but plain FTP works**
+The host does not offer explicit TLS on port 21. Set `FTP_PROTOCOL=ftp` to keep
+the deploy running, or `FTP_PROTOCOL=ftps-legacy` with port 990 if cPanel lists
+an implicit FTPS port.
 
 **Site shows old content**
 HTML is sent with `max-age=0, must-revalidate`; a hard refresh should update it.

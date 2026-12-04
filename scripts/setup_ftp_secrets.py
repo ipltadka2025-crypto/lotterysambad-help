@@ -184,21 +184,65 @@ def ftp_test(
     directory: str,
     protocol: str,
 ) -> list[str]:
+    """Open a connection and list the target directory.
+
+    The protocol names match the FTP-Deploy-Action exactly:
+
+    ``ftp``          plain FTP, no encryption.
+    ``ftps``         explicit FTPS: ``AUTH TLS`` on the normal port (21).
+    ``ftps-legacy``  implicit FTPS: the socket is wrapped before the
+                     greeting, normally on port 990.
+
+    ``ftplib.FTP_TLS`` performs the explicit variant: it sends ``AUTH TLS``
+    from ``login()`` before the credentials, so USER and PASS never travel
+    in clear text. The implicit variant has to wrap the socket by hand
+    before the server sends its greeting.
+
+    ``PROT P`` is best effort. The deploy action never sends it, so a host
+    that refuses it must not be treated as a failed FTPS connection.
+    """
+
     import ftplib
+    import socket
 
     context = ssl.create_default_context()
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
+
+    ftp: ftplib.FTP
     if protocol == "ftps":
-        ftp: ftplib.FTP = ftplib.FTP_TLS(context=context)
+        # Explicit TLS: plain connect, then AUTH TLS inside login().
+        ftp = ftplib.FTP_TLS(context=context)
+        ftp.connect(host, port, timeout=10)
+        ftp.login(username, password)
+    elif protocol == "ftps-legacy":
+        # Implicit TLS: wrap the socket before the server greets us.
+        ftp = ftplib.FTP_TLS(context=context)
+        raw = socket.create_connection((host, port), timeout=10)
+        raw.settimeout(10)
+        ftp.host = host
+        ftp.port = port
+        ftp.sock = context.wrap_socket(raw, server_hostname=host)
+        # connect() normally sets these; it is bypassed on purpose here.
+        ftp.af = ftp.sock.family
+        ftp.file = ftp.sock.makefile("r", encoding=ftp.encoding)
+        ftp.welcome = ftp.getresp()
+        # The socket is already a TLS socket, so login() skips AUTH TLS.
+        ftp.login(username, password)
     else:
         ftp = ftplib.FTP()
-
-    ftp.connect(host, port, timeout=10)
-    try:
+        ftp.connect(host, port, timeout=10)
         ftp.login(username, password)
-        if isinstance(ftp, ftplib.FTP_TLS):
+
+    if protocol != "ftp":
+        try:
             ftp.prot_p()
+        except Exception:
+            # Control channel stays encrypted even when the data channel
+            # cannot be protected.
+            pass
+
+    try:
         ftp.cwd(directory)
         listing = ftp.nlst()[:10]
         return [item.rsplit("/", 1)[-1] for item in listing]
@@ -219,7 +263,14 @@ def choose_connection(
 ) -> tuple[str, int, list[str]]:
     candidates: list[tuple[str, int]]
     if protocol == "auto":
-        candidates = [("ftps", port or 21), ("ftp", port or 21)]
+        # Prefer explicit TLS on the normal port, then implicit TLS on the
+        # legacy port, and only fall back to plain FTP when the host offers
+        # no encrypted mode at all.
+        candidates = [
+            ("ftps", port or 21),
+            ("ftps-legacy", 990 if port is None else port),
+            ("ftp", port or 21),
+        ]
     else:
         candidates = [(protocol, port or 21)]
 
@@ -246,7 +297,12 @@ def main() -> None:
     parser.add_argument("--repo", help="GitHub repository as owner/name (default: origin)")
     parser.add_argument("--trigger", action="store_true", help="start a deploy run after saving secrets")
     parser.add_argument("--no-trigger", action="store_true", help="do not start a deploy run")
-    parser.add_argument("--protocol", choices=("auto", "ftps", "ftp"), default="auto")
+    parser.add_argument(
+        "--protocol",
+        choices=("auto", "ftps", "ftps-legacy", "ftp"),
+        default="auto",
+        help="ftps = explicit TLS (AUTH TLS), ftps-legacy = implicit TLS, ftp = plain",
+    )
     parser.add_argument("--port", type=int, help="FTP port (default: 21)")
     parser.add_argument("--host", help="FTP hostname or IP (skip the host prompt)")
     parser.add_argument(

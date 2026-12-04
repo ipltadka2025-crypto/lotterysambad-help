@@ -41,6 +41,10 @@ WORKFLOW = "refresh.yml"
 SECRET_NAMES = ("FTP_SERVER", "FTP_USERNAME", "FTP_PASSWORD", "FTP_SERVER_DIR")
 
 
+class FtpConnectionError(Exception):
+    """Raised when an FTP host cannot be reached or logged in to."""
+
+
 def die(message: str) -> NoReturn:
     print(f"\nERROR: {message}")
     raise SystemExit(1)
@@ -190,7 +194,7 @@ def ftp_test(
     else:
         ftp = ftplib.FTP()
 
-    ftp.connect(host, port, timeout=30)
+    ftp.connect(host, port, timeout=10)
     try:
         ftp.login(username, password)
         if isinstance(ftp, ftplib.FTP_TLS):
@@ -234,11 +238,7 @@ def choose_connection(
         except Exception as exc:
             errors.append(f"{candidate_protocol}:{candidate_port} -> {exc}")
 
-    details = "\n  ".join(errors)
-    die(
-        "FTP connection test failed. Check the host, username, password, port "
-        f"and server directory.\n  {details}"
-    )
+    raise FtpConnectionError("\n  ".join(errors))
 
 
 def main() -> None:
@@ -248,6 +248,13 @@ def main() -> None:
     parser.add_argument("--no-trigger", action="store_true", help="do not start a deploy run")
     parser.add_argument("--protocol", choices=("auto", "ftps", "ftp"), default="auto")
     parser.add_argument("--port", type=int, help="FTP port (default: 21)")
+    parser.add_argument("--host", help="FTP hostname or IP (skip the host prompt)")
+    parser.add_argument(
+        "--hosts",
+        help="Comma-separated FTP host candidates; the first working host is used",
+    )
+    parser.add_argument("--username", help="FTP username (skip the username prompt)")
+    parser.add_argument("--directory", help="FTP server directory, e.g. ./ (skip the prompt)")
     args = parser.parse_args()
 
     repo = args.repo or git_remote_repo()
@@ -257,25 +264,68 @@ def main() -> None:
     print("LOTTERYSAMBAD.HELP - one-time cPanel deploy setup")
     print(f"Repository: {repo}\n")
 
-    host = normalise_host(input("FTP host (hostname or IP): "))
-    if not host:
+    candidate_hosts: list[str] = []
+    if args.hosts:
+        candidate_hosts = [
+            normalise_host(item) for item in args.hosts.split(",") if item.strip()
+        ]
+    elif args.host:
+        candidate_hosts = [normalise_host(args.host)]
+    else:
+        candidate_hosts = [normalise_host(input("FTP host (hostname or IP): "))]
+    candidate_hosts = [item for item in candidate_hosts if item]
+    if not candidate_hosts:
         die("FTP host is required.")
-    username = input("FTP username: ").strip()
+    host = candidate_hosts[0]
+    username = (args.username or input("FTP username: ")).strip()
     if not username:
         die("FTP username is required.")
     password = getpass.getpass("FTP password (hidden): ")
     if not password:
         die("FTP password is required.")
-    directory = normalise_dir(input("FTP server directory [./]: "))
+    directory = normalise_dir(args.directory) if args.directory is not None else normalise_dir(input("FTP server directory [./]: "))
     port = args.port
     if port is None:
         raw_port = input("FTP port [21]: ").strip()
         port = int(raw_port) if raw_port else 21
 
     print("\nTesting the FTP connection...")
-    protocol, port, listing = choose_connection(
-        host, username, password, directory, args.protocol, port
-    )
+    if len(candidate_hosts) == 1:
+        try:
+            protocol, port, listing = choose_connection(
+                host, username, password, directory, args.protocol, port
+            )
+        except FtpConnectionError as exc:
+            die(
+                "FTP connection test failed. Check the host, username, password, "
+                f"port and server directory.\n  {exc}"
+            )
+    else:
+        protocol = ""
+        listing = []
+        failures: list[str] = []
+        for candidate in candidate_hosts:
+            print(f"  trying {candidate} ...")
+            try:
+                candidate_protocol, candidate_port, candidate_listing = choose_connection(
+                    candidate, username, password, directory, args.protocol, port
+                )
+            except FtpConnectionError as exc:
+                failures.append(f"{candidate}: {exc}")
+                print("    failed")
+                continue
+            host = candidate
+            protocol = candidate_protocol
+            port = candidate_port
+            listing = candidate_listing
+            print(f"    connected with {protocol} on port {port}")
+            break
+        if not protocol:
+            details = "\n".join(failures)
+            die(
+                "FTP connection test failed on every candidate host. Check the "
+                f"username, password and server directory.\n{details}"
+            )
     print(f"Connected with {protocol} on port {port}; directory: {directory}")
     if listing:
         print("First entries: " + ", ".join(listing[:8]))

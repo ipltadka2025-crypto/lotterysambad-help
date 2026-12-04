@@ -4,6 +4,7 @@
  * No framework, no runtime dependencies. Reads /data and /assets, writes /dist.
  */
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,6 +14,17 @@ const SRC = path.join(ROOT, "src");
 const STATIC = path.join(SRC, "static");
 const DATA = path.join(ROOT, "data");
 const ASSETS = path.join(ROOT, "assets");
+
+/** Short content hash so a rebuilt stylesheet or script never serves stale. */
+function staticVer(file) {
+  try {
+    return crypto.createHash("sha1").update(fs.readFileSync(path.join(STATIC, "assets", file))).digest("hex").slice(0, 8);
+  } catch {
+    return "1";
+  }
+}
+const CSS_VER = staticVer("site.css");
+const JS_VER = staticVer("site.js");
 
 const SITE = "https://lotterysambad.help";
 const SITE_NAME = "LOTTERYSAMBAD.HELP";
@@ -627,7 +639,7 @@ ${articleMeta}
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Lottery Sambad results" href="/feed.xml">
 ${preloads}
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=${CSS_VER}">
 ${lang === "en" ? `<link rel="alternate" hreflang="en-IN" href="${url}"><link rel="alternate" hreflang="bn-IN" href="${SITE}/bn/"><link rel="alternate" hreflang="x-default" href="${SITE}/">` : `<link rel="alternate" hreflang="bn-IN" href="${url}"><link rel="alternate" hreflang="en-IN" href="${SITE}/"><link rel="alternate" hreflang="x-default" href="${SITE}/">`}
 ${schema}
 </head>
@@ -637,7 +649,7 @@ ${header(lang, active)}
 <main id="main">${body}</main>
 ${footer(lang)}
 ${bottomNav(lang, pagePath)}
-<script src="/assets/site.js" defer></script>
+<script src="/assets/site.js?v=${JS_VER}" defer></script>
 </body>
 </html>`;
 }

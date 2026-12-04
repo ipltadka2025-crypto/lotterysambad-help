@@ -176,13 +176,15 @@ Optional repository **variables** (same screen → **Variables**):
 
 | Variable | Default | When to change |
 | --- | --- | --- |
-| `FTP_PROTOCOL` | `ftps` | Set to `ftp` if the host does not support explicit FTPS |
-| `FTP_SECURITY` | `loose` | Set to `strict` if the host has a valid certificate |
+| `FTP_PROTOCOL` | `ftps` | `ftps` = explicit TLS on the normal port, `ftps-legacy` = implicit TLS, `ftp` = no encryption. This host supports explicit TLS, so `ftps` is the safe choice |
+| `FTP_SECURITY` | `loose` | Keep `loose` while the host serves a self-signed / mismatched certificate |
 | `FTP_PORT` | `21` | Use the port shown in cPanel's FTP configuration |
 
-> If the first deploy fails with a TLS error, set `FTP_PROTOCOL=ftp` and run the
-> workflow again. Plain FTP is less private; prefer FTPS when the host supports
-> it.
+> The cPanel host was tested with `AUTH TLS` and answers `234 AUTH TLS OK` on
+> port 21, so `FTP_PROTOCOL=ftps`, `FTP_SECURITY=loose`, `FTP_PORT=21` works.
+> The current deploy uses plain `ftp`; switching the variable to `ftps` encrypts
+> the username and password in transit. If a deploy ever fails with a TLS error,
+> set `FTP_PROTOCOL=ftp` again — plain FTP still works, it is just less private.
 
 ### One-command setup (optional)
 
@@ -389,8 +391,10 @@ Use the exact username from cPanel (often `user@domain`), the FTP hostname (not
 the cPanel URL), and port 21. Try `FTP_PROTOCOL=ftp` and `FTP_SECURITY=loose`.
 
 **TLS certificate error**
-Set `FTP_PROTOCOL=ftps` and `FTP_SECURITY=loose`; if the server uses implicit
-FTPS, set `FTP_PROTOCOL=ftps-legacy` and the port from cPanel (often 990).
+Set `FTP_PROTOCOL=ftps` and `FTP_SECURITY=loose` (explicit FTPS on port 21). If
+the host instead uses implicit FTPS, set `FTP_PROTOCOL=ftps-legacy` and the port
+from cPanel (often 990). `strict` only works when the certificate matches the
+hostname — this server's certificate does not, so keep `loose`.
 
 **Site shows old content**
 HTML is sent with `max-age=0, must-revalidate`; a hard refresh should update it.

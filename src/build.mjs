@@ -354,8 +354,8 @@ writeJson("manifest.webmanifest", {
   scope: "/",
   display: "standalone",
   orientation: "portrait",
-  background_color: "#07110e",
-  theme_color: "#07110e",
+  background_color: "#f5f2e9",
+  theme_color: "#f5f2e9",
   lang: "en-IN",
   categories: ["news", "utilities"],
   icons: [

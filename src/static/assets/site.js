@@ -981,6 +981,32 @@
     window.requestAnimationFrame(frame);
   }
 
+  /* ---------- light / dark theme ---------- */
+  const root = document.documentElement;
+  const themeColor = $('meta[data-theme-color]');
+  const themeButtons = $$('[data-theme-toggle]');
+  const applyTheme = (theme) => {
+    if (theme === "dark") root.setAttribute("data-theme", "dark");
+    else root.removeAttribute("data-theme");
+    if (themeColor) themeColor.setAttribute("content", theme === "dark" ? "#07110e" : "#f5f2e9");
+    themeButtons.forEach((button) => {
+      button.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+      button.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    });
+  };
+  applyTheme(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+  themeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try {
+        localStorage.setItem("ls-theme", next);
+      } catch (error) {
+        /* private mode: keep the choice for this page only */
+      }
+    });
+  });
+
   /* expose a tiny hook for future buttons */
   window.LSB = { toast, confetti, checkTicket };
 })();

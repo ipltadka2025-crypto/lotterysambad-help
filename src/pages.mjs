@@ -165,7 +165,7 @@ export function homePage() {
       : "";
 
     if (!draw) {
-      return `<article class="board-card is-waiting" style="--accent: var(${meta.accent})" id="board-${slot}">
+      return `<article class="board-card is-waiting" style="${slotStyle(slot)}" id="board-${slot}">
       <header class="board-top">
         <span class="slot-pill">${meta.label}</span>
         <span class="board-state">${meta.state}</span>
@@ -182,7 +182,7 @@ export function homePage() {
     </article>`;
     }
 
-    return `<article class="board-card ${stateClass}${slot === latestSlot ? " is-latest" : ""}" style="--accent: var(${meta.accent})" id="board-${slot}" data-live-slot="${slot}">
+    return `<article class="board-card ${stateClass}${slot === latestSlot ? " is-latest" : ""}" style="${slotStyle(slot)}" id="board-${slot}" data-live-slot="${slot}">
       <header class="board-top">
         <span class="slot-pill">${meta.label}</span>
         <span class="board-state">${meta.state}</span>
@@ -231,11 +231,55 @@ export function homePage() {
     <a class="strip-more" href="/results/">30 days ${icon("arrow")}</a>
   </div>`;
 
+  const posterTiles = [];
+  for (const d of ARCHIVE_DATES) {
+    const rec = RECORDS.get(d);
+    if (!rec) continue;
+    for (const s of ["8pm", "6pm", "1pm"]) {
+      const draw = rec.slots?.[s];
+      if (!draw) continue;
+      const a = assetPaths(d, s);
+      if (!hasFile(a.thumb)) continue;
+      posterTiles.push({ d, s, draw, a });
+      if (posterTiles.length >= 6) break;
+    }
+    if (posterTiles.length >= 6) break;
+  }
+
+  const posterWall = posterTiles.length
+    ? `<section class="poster-wall" id="posters" aria-labelledby="posters-title">
+  <div class="wrap">
+    <div class="wall-head">
+      <div>
+        <span class="eyebrow">Result posters</span>
+        <h2 id="posters-title">The full prize chart for every draw</h2>
+        <p>Each verified result is published as a full poster and a print-ready PDF, with the series, first prize, all ten second-prize numbers and the 2nd–5th prize table. Tap a poster to open the chart.</p>
+      </div>
+      <a class="link-arrow" href="/results/">Browse 30 days ${icon("arrow")}</a>
+    </div>
+    <div class="wall-grid">
+      ${posterTiles
+        .map(
+          ({ d, s, draw, a }) => `<a class="wall-card" style="${slotStyle(s)}" href="/result/${d}/${s}/">
+        <span class="wall-media"><img src="${a.thumb}" alt="${esc(SLOT[s].label)} ${esc(SLOT[s].state)} Lottery Sambad result poster for ${esc(shortDate(d))}" width="540" height="810" loading="lazy" decoding="async"></span>
+        <span class="wall-body">
+          <span class="wall-top"><span class="slot-pill">${SLOT[s].label}</span><span class="wall-date">${esc(shortDate(d))}</span></span>
+          <b class="wall-num">${esc(draw.series)} ${esc(draw.first)}</b>
+          <span class="wall-meta">${esc(SLOT[s].state)} · ${draw.verified ? "Gazette verified" : "Published"}</span>
+        </span>
+      </a>`,
+        )
+        .join("")}
+    </div>
+  </div>
+</section>`
+    : "";
+
   const publishedLine = todaySlots.length
     ? todaySlots
         .map(
           (s) =>
-            `${SLOT[s].label} ${SLOT[s].state} draw (series <strong>${esc(record.slots[s].series)}</strong>, first prize <strong>${esc(record.slots[s].first)}</strong>)`,
+            `the ${SLOT[s].label} ${SLOT[s].state} draw (series <strong>${esc(record.slots[s].series)}</strong>, first prize <strong>${esc(record.slots[s].first)}</strong>)`,
         )
         .join(", ")
     : "no draw has been published yet";
@@ -247,12 +291,12 @@ export function homePage() {
   <div class="wrap">
     <div class="two-col brief">
       <div class="prose">
-        <span class="eyebrow">Updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))} IST</span>
+        <span class="eyebrow">Updated ${esc(index.generatedAtLabel || `${timeLabel(index.generatedAt)} IST`)}</span>
         <h2>Lottery Sambad result ${esc(record.dateLabel)}: the full picture</h2>
         <p>Every Lottery Sambad day carries three separate draws, and they do not share numbers. On ${esc(record.weekday)}, ${esc(record.dateLabel)}, the published results are ${publishedLine}. Each draw has its own series letter, its own five-digit first prize, ten second-prize numbers and a full 2nd–5th prize table. Treat them as three different lotteries that happen to run on the same day.</p>
         <p>${nextDrawText} Results usually appear 15–45 minutes after a draw closes, and the board above refreshes automatically, so there is no need to reload this page repeatedly or chase screenshots on social media. If you only need one number, the <a href="/checker/">free ticket checker</a> compares your five digits against all five prize tiers in a single step.</p>
         <p>Verification matters more than speed. A result is marked <strong>gazette verified</strong> only after our OCR pass finds the series, the first-prize number and at least eight of the ten second-prize numbers in the official state PDF. Until then the draw is shown as <em>verification pending</em> — the numbers are still usable, but we do not put a verified badge on them. The <a href="/about/#methodology">methodology page</a> explains the exact thresholds, and every draw page links to the source gazette so you can confirm it yourself.</p>
-        <p>If you do win, keep the original ticket safe and claim within 30 days at the official ${esc(SLOT[pendingSlots[0] || "1pm"].state)} lottery office. No legitimate agent will ask for a fee before releasing a prize. The <a href="/blog/how-to-claim-lottery-sambad-prize/">prize claim walkthrough</a> lists the documents you actually need, and the <a href="/blog/lottery-sambad-result-time-table/">time table guide</a> covers holiday timings.</p>
+        <p>If you do win, keep the original ticket safe and claim within 30 days at the official lottery office of the state printed on your ticket. No legitimate agent will ask for a fee before releasing a prize. The <a href="/blog/how-to-claim-lottery-sambad-prize/">prize claim walkthrough</a> lists the documents you actually need, and the <a href="/blog/lottery-sambad-result-time-table/">time table guide</a> covers holiday timings.</p>
       </div>
       <aside class="panel brief-facts" aria-label="Today at a glance">
         <span class="eyebrow muted">At a glance</span>
@@ -303,6 +347,8 @@ export function homePage() {
     </div>
   </div>
 </section>
+
+${posterWall}
 
 <section class="quick-section" id="quick">
   <div class="wrap">
@@ -635,7 +681,7 @@ ${stickySlots(date, slot)}
               const d = record.slots[s];
               const href = d ? `/result/${date}/${s}/` : `/results/${date}/#${s}`;
               return `<a class="history-row" href="${href}"${s === slot ? ' style="border-color:rgba(233,185,73,.35)"' : ""}>
-                <span style="width:46px;color:var(--${s})">${SLOT[s].label}</span>
+                <span style="width:46px;color:var(--${s}-ink)">${SLOT[s].label}</span>
                 ${d ? `<span class="mono">${esc(d.series)} ${esc(d.first)}</span><b>${d.verified ? "✓" : "…"}</b>` : `<span>Awaited</span><b>—</b>`}
               </a>`;
             }).join("")}
@@ -1130,7 +1176,7 @@ ${pageHero({
           ${SLOTS.map((s) => {
             const d = LATEST_RECORD.slots[s];
             const href = d ? `/result/${LATEST_DATE}/${s}/` : `/results/${LATEST_DATE}/#${s}`;
-            return `<a class="history-row" href="${href}"><span style="width:46px;color:var(--${s})">${SLOT[s].label}</span>${d ? `<span class="mono">${esc(d.series)} ${esc(d.first)}</span>` : "<span>Awaited</span>"}</a>`;
+            return `<a class="history-row" href="${href}"><span style="width:46px;color:var(--${s}-ink)">${SLOT[s].label}</span>${d ? `<span class="mono">${esc(d.series)} ${esc(d.first)}</span>` : "<span>Awaited</span>"}</a>`;
           }).join("")}
         </div>
       </div>

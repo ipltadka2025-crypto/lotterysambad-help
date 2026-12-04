@@ -19,9 +19,9 @@ const SITE_NAME = "LOTTERYSAMBAD.HELP";
 const EMAIL = "contact@lotterysambad.help";
 const SLOTS = ["1pm", "6pm", "8pm"];
 const SLOT = {
-  "1pm": { label: "1 PM", state: "Nagaland", accent: "--1pm", time: "1:00 PM", result: "1:15–1:45 PM" },
-  "6pm": { label: "6 PM", state: "Sikkim", accent: "--6pm", time: "6:00 PM", result: "6:15–6:45 PM" },
-  "8pm": { label: "8 PM", state: "Nagaland", accent: "--8pm", time: "8:00 PM", result: "8:15–8:45 PM" },
+  "1pm": { label: "1 PM", state: "Nagaland", accent: "--1pm", accentInk: "--1pm-ink", onFill: "--1pm-on", time: "1:00 PM", result: "1:15–1:45 PM" },
+  "6pm": { label: "6 PM", state: "Sikkim", accent: "--6pm", accentInk: "--6pm-ink", onFill: "--6pm-on", time: "6:00 PM", result: "6:15–6:45 PM" },
+  "8pm": { label: "8 PM", state: "Nagaland", accent: "--8pm", accentInk: "--8pm-ink", onFill: "--8pm-on", time: "8:00 PM", result: "8:15–8:45 PM" },
 };
 const AMOUNTS = {
   "1st": "₹1,00,00,000",
@@ -157,7 +157,11 @@ function assetPaths(iso, slot) {
 }
 
 function slotStyle(slot) {
-  return `--accent: var(${SLOT[slot]?.accent || "--gold"})`;
+  const meta = SLOT[slot];
+  const accent = meta?.accent || "--gold";
+  const ink = meta?.accentInk || accent;
+  const on = meta?.onFill || "--on-gold";
+  return `--accent: var(${accent}); --accent-ink: var(${ink}); --accent-on: var(${on})`;
 }
 
 function statusBadge(draw, { compact = false } = {}) {
@@ -216,6 +220,8 @@ const ICON_PATHS = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.1"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
@@ -390,6 +396,9 @@ function header(lang = "en", active = "") {
       ${items}
       <a class="nav-cta" href="/checker/">${cta}</a>
     </nav>
+    <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to dark theme" aria-pressed="false" title="Light / dark theme">
+      <span class="t-moon">${icon("moon")}</span><span class="t-sun">${icon("sun")}</span>
+    </button>
     <button class="menu-btn" type="button" data-menu-open aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
       ${icon("menu")}
     </button>
@@ -588,6 +597,7 @@ ${(article.tags || []).slice(0, 8).map((tag) => `<meta property="article:tag" co
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{if(localStorage.getItem("ls-theme")==="dark"){document.documentElement.setAttribute("data-theme","dark")}}catch(e){}})();</script>
 <title>${esc(title)}</title>
 <meta name="description" content="${attr(description)}">
 <meta name="keywords" content="${attr(keywordList)}">
@@ -595,7 +605,7 @@ ${(article.tags || []).slice(0, 8).map((tag) => `<meta property="article:tag" co
 <meta name="author" content="${SITE_NAME} editorial team">
 <link rel="canonical" href="${url}">
 <meta name="robots" content="${noindex ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1"}">
-<meta name="theme-color" content="#07110e">
+<meta name="theme-color" content="#f5f2e9" data-theme-color>
 <meta name="format-detection" content="telephone=no">
 <meta property="og:site_name" content="${SITE_NAME}">
 <meta property="og:type" content="${ogType}">

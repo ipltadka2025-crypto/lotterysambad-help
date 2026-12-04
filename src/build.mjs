@@ -45,6 +45,7 @@ import {
   shortName,
   shortDate,
   timeLabel,
+  ddmmyyyy,
   canonical,
   assetPaths,
 } from "./site.mjs";
@@ -75,7 +76,14 @@ function writeJson(rel, value) {
   writeFile(rel, JSON.stringify(value));
 }
 
-function writePage(route, html, lastmod = BUILT_DAY, priority = 0.6, changefreq = "daily") {
+function writePage(
+  route,
+  html,
+  lastmod = BUILT_DAY,
+  priority = 0.6,
+  changefreq = "daily",
+  images = [],
+) {
   if (!html) {
     warnings.push(`skipped empty page ${route}`);
     return;
@@ -87,7 +95,7 @@ function writePage(route, html, lastmod = BUILT_DAY, priority = 0.6, changefreq 
         ? path.join(route.slice(1), "index.html")
         : route.slice(1);
   writeFile(rel, html);
-  pages.push({ route, lastmod, priority, changefreq });
+  pages.push({ route, lastmod, priority, changefreq, images });
 }
 
 const pages = [];
@@ -133,6 +141,12 @@ for (const date of ARCHIVE_DATES) {
           (record.slots[slot].verifiedAt || record.slots[slot].verification?.checkedAt || record.generatedAt || "").slice(0, 10) || date,
           0.8,
           "daily",
+          [
+            {
+              loc: assetPaths(date, slot).webp,
+              title: `Lottery Sambad ${SLOT[slot].label} result ${ddmmyyyy(date)}`,
+            },
+          ],
         );
       }
     }
@@ -265,17 +279,26 @@ writeJson("data/stats.json", {
 
 const uniquePages = [...new Map(pages.map((p) => [p.route, p])).values()];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${uniquePages
   .filter((p) => !p.route.endsWith(".html"))
-  .map(
-    (p) => `  <url>
+  .map((p) => {
+    const images = (p.images || [])
+      .map(
+        (image) => `
+    <image:image>
+      <image:loc>${esc(canonical(image.loc))}</image:loc>
+      <image:title>${esc(image.title)}</image:title>
+    </image:image>`,
+      )
+      .join("");
+    return `  <url>
     <loc>${esc(canonical(p.route))}</loc>
     <lastmod>${p.lastmod || BUILT_DAY}</lastmod>
     <changefreq>${p.changefreq}</changefreq>
-    <priority>${p.priority.toFixed(1)}</priority>
-  </url>`,
-  )
+    <priority>${p.priority.toFixed(1)}</priority>${images}
+  </url>`;
+  })
   .join("\n")}
 </urlset>
 `;

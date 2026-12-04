@@ -300,6 +300,9 @@ def main() -> int:
 
     # latest.json for client-side freshness polling
     latest_path = DRAWS / f"{today.isoformat()}.json"
+    if not latest_path.exists():
+        available = sorted(DRAWS.glob("*.json"))
+        latest_path = available[-1] if available else latest_path
     if latest_path.exists():
         latest = json.loads(latest_path.read_text(encoding="utf-8"))
         latest["generatedAt"] = meta["generatedAt"]

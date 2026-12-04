@@ -236,7 +236,9 @@ function icon(name, cls = "") {
 /* ------------------------------------------------------------------ */
 
 const index = readJson("data/index.json");
-const latest = readJson("data/latest.json");
+const latest = exists(path.join(DATA, "latest.json"))
+  ? readJson("data/latest.json")
+  : {};
 const DATES = index.dates.map((d) => d.date);
 const RECORDS = new Map();
 for (const date of DATES) {

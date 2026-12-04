@@ -280,7 +280,7 @@ def main() -> None:
     username = (args.username or input("FTP username: ")).strip()
     if not username:
         die("FTP username is required.")
-    password = getpass.getpass("FTP password (hidden): ")
+    password = os.environ.get("FTP_PASSWORD") or getpass.getpass("FTP password (hidden): ")
     if not password:
         die("FTP password is required.")
     directory = normalise_dir(args.directory) if args.directory is not None else normalise_dir(input("FTP server directory [./]: "))

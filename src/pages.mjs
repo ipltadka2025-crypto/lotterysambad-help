@@ -13,6 +13,10 @@ import {
   LATEST_RECORD,
   TODAY,
   TODAY_RECORD,
+  TARGET_DATE,
+  TARGET_RECORD,
+  istDateString,
+  shiftIsoDate,
   ARCHIVE_DATES,
   LAST7,
   VERIFIED_TOTAL,
@@ -144,11 +148,18 @@ function homeJsonLd() {
 /* ------------------------------------------------------------------ */
 
 export function homePage() {
-  const date = LATEST_DATE;
-  const record = RECORDS.get(date);
-  const isToday = date === TODAY;
-  const todaySlots = SLOTS.filter((s) => TODAY_RECORD?.slots?.[s]);
-  const verifiedToday = todaySlots.filter((s) => TODAY_RECORD.slots[s].verified).length;
+  const date = TARGET_DATE;
+  const record =
+    TARGET_RECORD || {
+      date,
+      dateLabel: prettyDate(date),
+      dateShort: shortDate(date),
+      weekday: weekdayOf(date),
+      slots: {},
+      slotCount: 0,
+    };
+  const todaySlots = SLOTS.filter((s) => record.slots?.[s]);
+  const verifiedToday = todaySlots.filter((s) => record.slots[s].verified).length;
   const top = STATS.top4.slice(0, 6);
   const max = top[0]?.count || 1;
 
@@ -353,12 +364,12 @@ ${posterWall}
 <section class="quick-section" id="quick">
   <div class="wrap">
     <div class="quick-grid">
-      <a class="quick-card" href="/results/"><span class="ic">${icon("calendar")}</span><span><b>Old results</b><span>30-day date archive</span></span></a>
-      <a class="quick-card" href="/checker/"><span class="ic">${icon("ticket")}</span><span><b>Ticket checker</b><span>Check all 5 prizes</span></span></a>
-      <a class="quick-card" href="/statistics/"><span class="ic">${icon("chart")}</span><span><b>Statistics</b><span>Number frequency</span></span></a>
-      <a class="quick-card" href="/blog/"><span class="ic">${icon("book")}</span><span><b>Guides</b><span>${BLOG_POSTS.length} explainers</span></span></a>
+      <a class="quick-card" href="/1pm/"><span class="ic">${icon("sun")}</span><span><b>1 PM result</b><span>Nagaland · today</span></span></a>
+      <a class="quick-card" href="/6pm/"><span class="ic">${icon("clock")}</span><span><b>6 PM result</b><span>Sikkim · today</span></span></a>
+      <a class="quick-card" href="/8pm/"><span class="ic">${icon("moon")}</span><span><b>8 PM result</b><span>Nagaland · today</span></span></a>
+      <a class="quick-card" href="/yesterday/"><span class="ic">${icon("calendar")}</span><span><b>Yesterday</b><span>All three draws</span></span></a>
     </div>
-    <p class="fresh-line">${icon("clock")} Page updated <strong>${esc(index.generatedAtLabel || timeLabel(index.generatedAt) || prettyDate(LATEST_DATE))}</strong> · Guides reviewed <strong>${esc(prettyDate(BLOG_POSTS[0]?.updated || LATEST_DATE))}</strong></p>
+    <p class="fresh-line">${icon("clock")} Page updated <strong>${esc(index.generatedAtLabel || timeLabel(index.generatedAt) || prettyDate(date))}</strong> · Guides reviewed <strong>${esc(prettyDate(BLOG_POSTS[0]?.updated || date))}</strong> · <a href="/daily/">Today's daily update</a></p>
   </div>
 </section>
 
@@ -438,16 +449,16 @@ ${brief}
   <div class="wrap">
     <div class="section-head">
       <div>
-        <span class="eyebrow">Draw schedule · ${esc(prettyDate(LATEST_DATE))}</span>
-        <h2>Lottery Sambad result time table for ${esc(weekdayOf(LATEST_DATE))}</h2>
+        <span class="eyebrow">Draw schedule · ${esc(prettyDate(date))}</span>
+        <h2>Lottery Sambad result time table for ${esc(weekdayOf(date))}</h2>
         <p>All three draws run every day, including Sundays and public holidays. Results normally appear 15–45 minutes after the draw; the table below shows today’s status and where each result is published.</p>
       </div>
       <a class="link-arrow" href="/blog/lottery-sambad-result-time-table/">Full timetable guide ${icon("arrow")}</a>
     </div>
     <div class="table-scroll">
       <table class="post-table schedule-table">
-        <caption>Schedule for ${esc(prettyDate(LATEST_DATE))} · all times IST</caption>
-        <thead><tr><th scope="col">Draw</th><th scope="col">State</th><th scope="col">Draw time</th><th scope="col">Result by</th><th scope="col">Status on ${esc(shortDate(LATEST_DATE))}</th><th scope="col">Open</th></tr></thead>
+        <caption>Schedule for ${esc(prettyDate(date))} · all times IST</caption>
+        <thead><tr><th scope="col">Draw</th><th scope="col">State</th><th scope="col">Draw time</th><th scope="col">Result by</th><th scope="col">Status on ${esc(shortDate(date))}</th><th scope="col">Open</th></tr></thead>
         <tbody>
           ${SLOTS.map((s) => {
             const d = record.slots?.[s];
@@ -519,14 +530,14 @@ ${brief}
 </section>`;
 
   return layout({
-    title: `Lottery Sambad Result Today ${shortDate(LATEST_DATE)} — 1 PM, 6 PM & 8 PM`,
+    title: `Lottery Sambad Result Today ${shortDate(date)} — 1 PM, 6 PM & 8 PM`,
     description: `Lottery Sambad result today (${record.dateLabel}): 1 PM Nagaland, 6 PM Sikkim and 8 PM winning numbers, full prize tables, ticket checker, result images and PDFs — gazette verified.`,
     path: "/",
     body,
     ogImage: "/assets/og/default.png",
     keywords: [
-      `lottery sambad result today ${shortDate(LATEST_DATE)}`,
-      `lottery sambad result ${ddmmyyyy(LATEST_DATE)}`,
+      `lottery sambad result today ${shortDate(date)}`,
+      `lottery sambad result ${ddmmyyyy(date)}`,
       `lottery sambad 1pm result today`,
       `lottery sambad 6pm result today`,
       `lottery sambad 8pm result today`,
@@ -544,6 +555,116 @@ ${brief}
 /* ------------------------------------------------------------------ */
 /* date page                                                           */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Placeholder for the current day before the first draw has been published.
+ * It keeps every "today" link on the homepage working after the midnight
+ * rollover (00:05 IST) and gives date-searchers an honest page instead of a 404.
+ */
+export function pendingDatePage(date) {
+  if (RECORDS.get(date)) return null;
+  const path = `/results/${date}/`;
+  const dateLabel = prettyDate(date);
+  const weekday = weekdayOf(date);
+  const yesterday = shiftIsoDate(date, -1);
+  const yRecord = RECORDS.get(yesterday);
+  const title = `Lottery Sambad Result ${shortDate(date)} — 1 PM, 6 PM & 8 PM draws`;
+  const description = `Lottery Sambad result for ${dateLabel} is published here as each draw closes: 1 PM Nagaland, 6 PM Sikkim and 8 PM Nagaland, usually within 15–45 minutes of the draw.`;
+
+  const body = `
+${breadcrumb([["/", "Home"], ["/results/", "Results"], [path, shortDate(date)]])}
+${pageHero({
+  eyebrow: `Lottery Sambad · ${weekday}`,
+  title: `Lottery Sambad result — ${dateLabel}`,
+  lede: `All three draws run today. This page switches from “awaiting publication” to the verified winning numbers the moment each result is released, so you can bookmark it and refresh instead of hunting for a new link.`,
+  meta: `<span>${icon("clock")} Draws at 1:00, 6:00 and 8:00 PM IST</span><span>${icon("shield")} Gazette-verified</span>`,
+  actions: `<a class="btn btn-primary" href="/1pm/">${icon("sun")} 1 PM hub</a><a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check a ticket</a>`,
+})}
+<div class="wrap">
+  ${SLOTS.map(
+    (s) => `<section class="draw-section" id="${s}" style="${slotStyle(s)}">
+      <div class="draw-head">
+        <span class="slot-badge">${SLOT[s].label}</span>
+        <div>
+          <h2>${esc(SLOT[s].state)} ${esc(SLOT[s].label)} draw — ${shortDate(date)}</h2>
+          <p class="sub">Draw at ${esc(SLOT[s].time)} IST · result expected by ${esc(SLOT[s].result)} IST</p>
+        </div>
+        ${statusBadge(null)}
+      </div>
+      <div class="empty-state" style="margin-top:18px">
+        Not published yet. When the draw closes, the series and all five prize tiers appear here with the result image and a free PDF.
+        You can also watch the <a href="/${s}/" style="color:var(--gold)">${esc(SLOT[s].label)} result hub</a>, which always shows the newest published chart for this slot.
+      </div>
+    </section>`,
+  ).join("")}
+
+  <section class="section-tight">
+    <div class="two-col">
+      <div class="prose">
+        <h2>What happens at the ${weekday} draw</h2>
+        <p>The Nagaland State Lottery runs the 1 PM and 8 PM draws, and the Sikkim State Lottery runs the 6 PM draw. Each one is a five-digit number drawn in a three-letter series, with the same prize structure every day: one first prize of ₹1 crore, then consolation, 2nd, 3rd, 4th and 5th prizes.</p>
+        <p>Results are transcribed from the official result feed and then checked against the published gazette before the “verified” badge appears. If a number looks different from a screenshot circulating on social media, the unsigned paper list on this page is the one that matters — social forwards are frequently mistyped within the first few minutes.</p>
+        <h2>Why the result is not instant</h2>
+        <p>The draw itself takes a few minutes, but the result list has to be signed and released by the lottery department. In practice the 1 PM result is out by about 13:45 IST, the 6 PM result by about 18:45 IST and the 8 PM result by about 20:45 IST. On festival days or when the draw is delayed it can take up to an hour; the page updates automatically on the next refresh after the release.</p>
+        <h2>Where to go right now</h2>
+        <p>If you are checking a ticket from an earlier draw, the fastest route is the <a href="/checker/">ticket checker</a>, which compares a five-digit number against all five prize tiers. Yesterday’s full set of three results lives on the <a href="/yesterday/">yesterday page</a>${
+          yRecord
+            ? `, and every draw from the last 30 days is listed in the <a href="/results/">date archive</a>`
+            : ""
+        }. Today’s running commentary — timing, series notes and the moment each result lands — is on the <a href="/daily/${date}/">daily update for ${shortDate(date)}</a>.</p>
+        ${
+          yRecord
+            ? `<h2>Still comparing with yesterday?</h2>
+        <p>Yesterday, ${esc(yRecord.dateLabel)}, the first prizes were ${SLOTS.filter((s) => yRecord.slots?.[s])
+                .map((s) => `${SLOT[s].label} <strong class="paper">${esc(yRecord.slots[s].series)} ${esc(yRecord.slots[s].first)}</strong>`)
+                .join(", ")}. Series letters rotate every draw, so a first prize from yesterday will never repeat today — but the last two digits of a number do recur in the 5th prize tier, which is why old result lists are still worth keeping.</p>`
+            : ""
+        }
+      </div>
+      <aside class="panel">
+        <h3>Today’s draws</h3>
+        <ul class="mini-list">
+          ${SLOTS.map(
+            (s) => `<li><span>${esc(SLOT[s].label)} · ${esc(SLOT[s].state)}</span><b>${esc(SLOT[s].result)} IST</b></li>`,
+          ).join("")}
+        </ul>
+        <p class="checker-note">All times are Indian Standard Time. The lottery is drawn every day of the year, including Sundays and public holidays.</p>
+        <a class="btn btn-ghost btn-small btn-block" href="${
+          yRecord ? `/results/${yesterday}/` : "/results/"
+        }" style="margin-top:14px">${yRecord ? `Open ${shortDate(yesterday)}` : "Open the archive"}</a>
+      </aside>
+    </div>
+  </section>
+</div>`;
+
+  return layout({
+    title,
+    description,
+    path,
+    body,
+    ogImage: "/assets/og/default.png",
+    jsonLd: [
+      {
+        "@type": "WebPage",
+        "@id": canonical(path) + "#page",
+        name: title,
+        description,
+        url: canonical(path),
+        datePublished: `${date}T05:00:00+05:30`,
+        dateModified: `${date}T05:00:00+05:30`,
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE + "/" },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "Results", item: SITE + "/results/" },
+          { "@type": "ListItem", position: 3, name: shortDate(date), item: canonical(path) },
+        ],
+      },
+    ],
+  });
+}
 
 export function datePage(date) {
   const record = RECORDS.get(date);

@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import {
   homePage,
   datePage,
+  pendingDatePage,
   resultPage,
   archivePage,
   checkerPage,
@@ -35,6 +36,9 @@ import {
   postUrl as blogPostUrl,
 } from "./blog.mjs";
 
+import { slotHubPage, yesterdayPage } from "./hubs.mjs";
+import { dailyIndexPage, dailyPage, dailyDates } from "./daily.mjs";
+
 import {
   SITE,
   SITE_NAME,
@@ -44,6 +48,10 @@ import {
   RECORDS,
   DATES,
   LATEST_DATE,
+  LATEST_BY_SLOT,
+  TARGET_RECORD,
+  TARGET_DATE,
+  YESTERDAY_DATE,
   ARCHIVE_DATES,
   VERIFIED_TOTAL,
   DRAW_TOTAL,
@@ -162,6 +170,9 @@ for (const date of ARCHIVE_DATES) {
 }
 
 writePage("/results/", archivePage(), BUILT_DAY, 0.9, "daily");
+if (!RECORDS.get(TARGET_DATE)) {
+  writePage(`/results/${TARGET_DATE}/`, pendingDatePage(TARGET_DATE), TARGET_DATE, 0.9, "hourly");
+}
 writePage("/checker/", checkerPage(), BUILT_DAY, 0.9, "weekly");
 writePage("/statistics/", statisticsPage(), BUILT_DAY, 0.7, "daily");
 writePage("/how-to-check/", howToCheckPage(), BUILT_DAY, 0.7, "monthly");
@@ -190,6 +201,48 @@ for (const kind of ["disclaimer", "privacy", "terms"]) {
 }
 
 writePage("/bn/", bengaliPage(), BUILT_DAY, 0.8, "hourly");
+
+/* Evergreen hubs. These rank for "today"/"1 pm" style queries and roll their
+ * own date forward on every rebuild, so they never need a redirect chain. */
+for (const slot of SLOTS) {
+  const html = slotHubPage(slot);
+  const record = TARGET_RECORD?.slots?.[slot] ? TARGET_RECORD : RECORDS.get(LATEST_BY_SLOT[slot]);
+  writePage(
+    `/${slot}/`,
+    html,
+    record?.generatedAt?.slice(0, 10) || BUILT_DAY,
+    0.95,
+    "hourly",
+    [
+      {
+        loc: assetPaths(LATEST_BY_SLOT[slot], slot).webp,
+        title: `Lottery Sambad ${SLOT[slot].label} result chart`,
+      },
+    ],
+  );
+}
+
+const yesterdayHtml = yesterdayPage();
+writePage(
+  "/yesterday/",
+  yesterdayHtml,
+  RECORDS.get(YESTERDAY_DATE)?.generatedAt?.slice(0, 10) || BUILT_DAY,
+  0.9,
+  "daily",
+);
+
+writePage("/daily/", dailyIndexPage(), BUILT_DAY, 0.85, "hourly");
+for (const date of dailyDates()) {
+  const record = RECORDS.get(date);
+  writePage(
+    `/daily/${date}/`,
+    dailyPage(date),
+    record?.generatedAt?.slice(0, 10) || date,
+    0.75,
+    "daily",
+  );
+}
+
 writePage("/404.html", notFoundPage(), BUILT_DAY, 0.0, "yearly");
 
 /* ------------------------------------------------------------------ */
@@ -364,9 +417,10 @@ writeJson("manifest.webmanifest", {
     { src: "/assets/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
   shortcuts: [
-    { name: "Today’s results", short_name: "Today", url: "/" },
+    { name: "1 PM result", short_name: "1 PM", url: "/1pm/" },
+    { name: "6 PM result", short_name: "6 PM", url: "/6pm/" },
+    { name: "8 PM result", short_name: "8 PM", url: "/8pm/" },
     { name: "Ticket checker", short_name: "Checker", url: "/checker/" },
-    { name: "30-day archive", short_name: "Archive", url: "/results/" },
   ],
 });
 
@@ -498,8 +552,15 @@ AddDefaultCharset UTF-8
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 
-  # HTML and live JSON must revalidate on every request.
-  <FilesMatch "\.(html|json)$">
+  # HTML revalidates in the browser, but a shared cache (Cloudflare) may hold
+  # it for five minutes. Without an edge cache rule the s-maxage is ignored and
+  # behaviour is unchanged, so this is safe to ship before Cloudflare is tuned.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=0, s-maxage=300, stale-while-revalidate=60, must-revalidate"
+  </FilesMatch>
+
+  # Live JSON must never be stale for the ticket checker.
+  <FilesMatch "\.json$">
     Header set Cache-Control "public, max-age=0, must-revalidate"
   </FilesMatch>
 

@@ -98,6 +98,22 @@ function ddmmyyyy(iso) {
   return `${d}-${m}-${y}`;
 }
 
+/* The calendar date in IST, regardless of the build machine's clock zone. */
+function istDateString(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function shiftIsoDate(iso, days) {
+  const d = new Date(`${iso}T12:00:00+05:30`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return istDateString(d);
+}
+
 function prettyDate(iso) {
   const d = new Date(`${iso}T12:00:00+05:30`);
   return d.toLocaleDateString("en-IN", {
@@ -271,6 +287,16 @@ const LATEST_BY_SLOT = Object.fromEntries(
 );
 const TODAY = latest.today || LATEST_DATE;
 const TODAY_RECORD = RECORDS.get(TODAY) || LATEST_RECORD;
+
+/*
+ * Evergreen hubs (/1pm/, /6pm/, /8pm/, /yesterday/, /daily/) date themselves
+ * from the IST calendar, not from the newest data file. That way the nightly
+ * rebuild at 00:05 IST flips "today" to the new date even before the first
+ * draw has been published, and the page never shows a stale date in its title.
+ */
+const TARGET_DATE = istDateString();
+const TARGET_RECORD = RECORDS.get(TARGET_DATE) || null;
+const YESTERDAY_DATE = shiftIsoDate(TARGET_DATE, -1);
 const ARCHIVE_DATES = DATES.slice(0, 30);
 const LAST7 = DATES.slice(0, 7);
 const VERIFIED_TOTAL = [...RECORDS.values()].reduce(
@@ -347,21 +373,21 @@ function buildStats() {
 function navItems(lang = "en") {
   if (lang === "bn") {
     return [
-      ["/#today", "আজকের রেজাল্ট"],
-      ["/results/", "পুরনো ফলাফল"],
-      ["/checker/", "টিকিট চেকার"],
-      ["/statistics/", "পরিসংখ্যান"],
-      ["/how-to-check/", "কীভাবে দেখবেন"],
-      ["/blog/", "গাইড"],
+      ["/1pm/", "১টা"],
+      ["/6pm/", "৬টা"],
+      ["/8pm/", "৮টা"],
+      ["/yesterday/", "গতকাল"],
+      ["/results/", "আর্কাইভ"],
+      ["/daily/", "দৈনিক"],
     ];
   }
   return [
-    ["/#today", "Today’s results"],
+    ["/1pm/", "1 PM"],
+    ["/6pm/", "6 PM"],
+    ["/8pm/", "8 PM"],
+    ["/yesterday/", "Yesterday"],
     ["/results/", "Archive"],
-    ["/checker/", "Ticket checker"],
-    ["/statistics/", "Statistics"],
-    ["/how-to-check/", "How to check"],
-    ["/blog/", "Guides"],
+    ["/daily/", "Daily"],
   ];
 }
 
@@ -456,12 +482,10 @@ function footer(lang = "en") {
         <h2>${bn ? "রেজাল্ট" : "Results"}</h2>
         <div class="footer-links">
           <a href="/">${bn ? "আজকের ফলাফল" : "Today’s results"}</a>
+          ${SLOTS.map((s) => `<a href="/${s}/">${SLOT[s].label} ${bn ? "রেজাল্ট" : "result"}</a>`).join("")}
+          <a href="/yesterday/">${bn ? "গতকালের ফলাফল" : "Yesterday"}</a>
+          <a href="/daily/">${bn ? "দৈনিক আপডেট" : "Daily update"}</a>
           <a href="/results/">${bn ? "৩০ দিনের আর্কাইভ" : "30-day archive"}</a>
-          ${SLOTS.map((s) =>
-            LATEST_BY_SLOT[s]
-              ? `<a href="/result/${LATEST_BY_SLOT[s]}/${s}/">${SLOT[s].label} ${bn ? "রেজাল্ট" : "result"}</a>`
-              : "",
-          ).join("")}
         </div>
       </div>
       <div>
@@ -551,9 +575,9 @@ function bottomNav(lang = "en", pagePath = "/") {
   const bn = lang === "bn";
   const items = [
     ["/", bn ? "আজ" : "Today", "spark"],
-    ["/results/", bn ? "আর্কাইভ" : "Archive", "calendar"],
-    ["/checker/", bn ? "চেকার" : "Checker", "ticket"],
-    ["/blog/", bn ? "গাইড" : "Guides", "book"],
+    ["/1pm/", bn ? "১টা" : "1 PM", "sun"],
+    ["/6pm/", bn ? "৬টা" : "6 PM", "clock"],
+    ["/8pm/", bn ? "৮টা" : "8 PM", "moon"],
   ];
   const isActive = (href) =>
     href === "/" ? pagePath === "/" || pagePath === "/bn/" : pagePath.startsWith(href);
@@ -1032,6 +1056,12 @@ export {
   LATEST_RECORD,
   TODAY,
   TODAY_RECORD,
+  TARGET_DATE,
+  TARGET_RECORD,
+  YESTERDAY_DATE,
+  LATEST_BY_SLOT,
+  istDateString,
+  shiftIsoDate,
   ARCHIVE_DATES,
   LAST7,
   VERIFIED_TOTAL,

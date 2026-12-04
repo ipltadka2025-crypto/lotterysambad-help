@@ -5,6 +5,10 @@
  * This file owns rendering, metadata, JSON-LD, the index page and related
  * post selection so every article stays consistent.
  */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
 import {
   SITE,
   SITE_NAME,
@@ -20,51 +24,27 @@ import {
   icon,
 } from "./site.mjs";
 
-import post01 from "./blog/post-01.mjs";
-import post02 from "./blog/post-02.mjs";
-import post03 from "./blog/post-03.mjs";
-import post04 from "./blog/post-04.mjs";
-import post05 from "./blog/post-05.mjs";
-import post06 from "./blog/post-06.mjs";
-import post07 from "./blog/post-07.mjs";
-import post08 from "./blog/post-08.mjs";
-import post09 from "./blog/post-09.mjs";
-import post10 from "./blog/post-10.mjs";
-import post11 from "./blog/post-11.mjs";
-import post12 from "./blog/post-12.mjs";
-import post13 from "./blog/post-13.mjs";
-import post14 from "./blog/post-14.mjs";
-import post15 from "./blog/post-15.mjs";
-import post16 from "./blog/post-16.mjs";
-import post17 from "./blog/post-17.mjs";
-import post18 from "./blog/post-18.mjs";
-import post19 from "./blog/post-19.mjs";
-import post20 from "./blog/post-20.mjs";
+/**
+ * Posts are discovered from disk so a newly generated article only has to be
+ * dropped in as src/blog/post-NN.mjs. No import list to maintain.
+ */
+const BLOG_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "blog");
 
-export const POSTS = [
-  post01,
-  post02,
-  post03,
-  post04,
-  post05,
-  post06,
-  post07,
-  post08,
-  post09,
-  post10,
-  post11,
-  post12,
-  post13,
-  post14,
-  post15,
-  post16,
-  post17,
-  post18,
-  post19,
-  post20,
-]
+const postFiles = fs
+  .readdirSync(BLOG_DIR)
+  .filter((name) => /^post-\d+\.mjs$/.test(name))
+  .sort();
+
+const loaded = await Promise.all(
+  postFiles.map(async (file) => {
+    const mod = await import(pathToFileURL(path.join(BLOG_DIR, file)).href);
+    return mod.default || null;
+  }),
+);
+
+export const POSTS = loaded
   .filter(Boolean)
-  .sort((a, b) => (a.published < b.published ? 1 : -1));
+  .sort((a, b) => (a.published < b.published ? 1 : a.published > b.published ? -1 : 0));
 
 export const CATEGORY_ORDER = [
   "Results guides",

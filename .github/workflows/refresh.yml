@@ -7,6 +7,8 @@ on:
     # Every 5 minutes around each draw, then every 15 minutes as a safety net.
     - cron: "*/5 7,12,14 * * *"    # 12:30-13:25, 17:30-18:25, 19:30-20:25 IST
     - cron: "*/15 8,13,15 * * *"   # 13:30-14:10, 18:30-19:10, 20:30-21:10 IST
+    - cron: "35 18 * * *"          # 00:05 IST - flip every page to the new date
+    - cron: "30 23 * * *"          # 05:00 IST - morning rebuild before the 1 PM draw
   workflow_dispatch:
     inputs:
       force:
@@ -84,8 +86,16 @@ jobs:
         env:
           FORCE: ${{ inputs.force }}
         run: |
+          IST_DATE=$(TZ=Asia/Kolkata date +%F)
+          DATA_DATE=$(python -c "import json;print(json.load(open('data/index.json')).get('today',''))")
+          echo "IST date: $IST_DATE / newest data date: $DATA_DATE"
           if [ "$GITHUB_EVENT_NAME" != "schedule" ] || [ "$FORCE" = "true" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
+          elif [ "$IST_DATE" != "$DATA_DATE" ]; then
+            # Midnight rollover (and the hours before the first draw): the hubs
+            # and the homepage must show today's date even with no new numbers.
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "Calendar moved to $IST_DATE; rebuilding for date rollover."
           elif [ -n "$(git status --porcelain -- data/draws data/index.json)" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else

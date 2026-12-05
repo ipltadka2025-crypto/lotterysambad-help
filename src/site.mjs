@@ -31,9 +31,9 @@ const SITE_NAME = "LOTTERYSAMBAD.HELP";
 const EMAIL = "contact@lotterysambad.help";
 const SLOTS = ["1pm", "6pm", "8pm"];
 const SLOT = {
-  "1pm": { label: "1 PM", state: "Nagaland", accent: "--1pm", accentInk: "--1pm-ink", onFill: "--1pm-on", time: "1:00 PM", result: "1:15–1:45 PM" },
-  "6pm": { label: "6 PM", state: "Sikkim", accent: "--6pm", accentInk: "--6pm-ink", onFill: "--6pm-on", time: "6:00 PM", result: "6:15–6:45 PM" },
-  "8pm": { label: "8 PM", state: "Nagaland", accent: "--8pm", accentInk: "--8pm-ink", onFill: "--8pm-on", time: "8:00 PM", result: "8:15–8:45 PM" },
+  "1pm": { label: "1 PM", state: "Nagaland", accent: "--1pm", accentInk: "--1pm-ink", onFill: "--1pm-on", time: "1:00 PM", time24: "13:00", result: "1:15–1:45 PM" },
+  "6pm": { label: "6 PM", state: "Sikkim", accent: "--6pm", accentInk: "--6pm-ink", onFill: "--6pm-on", time: "6:00 PM", time24: "18:00", result: "6:15–6:45 PM" },
+  "8pm": { label: "8 PM", state: "Nagaland", accent: "--8pm", accentInk: "--8pm-ink", onFill: "--8pm-on", time: "8:00 PM", time24: "20:00", result: "8:15–8:45 PM" },
 };
 const AMOUNTS = {
   "1st": "₹1,00,00,000",
@@ -192,18 +192,24 @@ function slotStyle(slot) {
   return `--accent: var(${accent}); --accent-ink: var(${ink}); --accent-on: var(${on})`;
 }
 
-function statusBadge(draw, { compact = false } = {}) {
+function statusBadge(draw, { compact = false, live = false } = {}) {
   if (!draw) {
     return `<span class="status awaiting"><span class="dot"></span>Awaiting</span>`;
+  }
+  if (compact && live) {
+    const note = draw.verified
+      ? "Result published and gazette verified"
+      : "Result published, gazette verification pending";
+    return `<span class="status live" title="${note}" data-live-badge><span class="pulse-dot"></span>Live</span>`;
   }
   if (draw.verified) {
     return `<span class="status verified" title="Series, first prize and second-prize numbers found in the official gazette"><span class="dot"></span>${compact ? "Verified" : "Gazette verified"}</span>`;
   }
   const reason = draw.verification?.reason || "";
   if (/not available|not published/i.test(reason)) {
-    return `<span class="status pending" title="Official gazette not published yet"><span class="dot"></span>${compact ? "Pending" : "Published · verify pending"}</span>`;
+    return `<span class="status pending" title="Result published; gazette verification pending"><span class="dot"></span>${compact ? "Published" : "Published · verify pending"}</span>`;
   }
-  return `<span class="status pending" title="We are cross-checking this result against the official gazette"><span class="dot"></span>${compact ? "Checking" : "Published · checking"}</span>`;
+  return `<span class="status pending" title="We are cross-checking this result against the official gazette"><span class="dot"></span>${compact ? "Published" : "Published · checking"}</span>`;
 }
 
 function verificationSummary(draw) {
@@ -732,7 +738,7 @@ function drawCard(date, slot) {
   const second = draw.prizes?.["2nd"] || [];
   const thumbOk = hasFile(a.thumb);
   return `<article class="draw-card" style="${slotStyle(slot)}" id="card-${slot}">
-    <div class="draw-card-top"><span class="slot-pill">${meta.label}</span><span class="state">${meta.state}</span>${statusBadge(draw, { compact: true })}</div>
+    <div class="draw-card-top"><span class="slot-pill">${meta.label}</span><span class="state">${meta.state}</span>${statusBadge(draw, { compact: true, live: date === istDateString() })}</div>
     <h3><a href="/result/${date}/${slot}/">${esc(displayName(draw))}</a></h3>
     <div class="first-line"><span class="series-badge">${esc(draw.series)}</span><span class="first-number">${esc(draw.first)}</span></div>
     ${thumbOk ? `<a class="draw-card-media" href="/result/${date}/${slot}/" tabindex="-1" aria-hidden="true"><picture><source srcset="${a.thumb}" type="image/webp"><img src="${a.png}" alt="${esc(meta.label)} ${esc(meta.state)} Lottery Sambad result for ${esc(shortDate(date))}" width="540" height="810" loading="lazy" decoding="async"></picture></a>` : ""}

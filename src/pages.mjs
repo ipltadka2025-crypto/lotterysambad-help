@@ -147,6 +147,23 @@ function homeJsonLd() {
 /* home                                                                */
 /* ------------------------------------------------------------------ */
 
+function boardTimer(slot) {
+  const meta = SLOT[slot];
+  return `<div class="board-wait" data-board-timer data-draw-at="${meta.time24}" data-draw-label="${meta.label}">
+        <div class="bw-head">
+          <span class="board-wait-label">Result awaited</span>
+          <span class="board-wait-time">Draw at ${meta.time} IST</span>
+        </div>
+        <div class="bw-clock" role="timer" aria-label="Countdown to the ${meta.label} draw">
+          <span class="bw-tile"><b data-t-h>--</b><i>hrs</i></span>
+          <span class="bw-tile"><b data-t-m>--</b><i>min</i></span>
+          <span class="bw-tile"><b data-t-s>--</b><i>sec</i></span>
+        </div>
+        <div class="bw-track" aria-hidden="true"><i class="bw-fill" data-t-fill></i></div>
+        <p class="bw-status" data-t-status>Numbers usually land 15&ndash;45 minutes after the draw closes.</p>
+      </div>`;
+}
+
 export function homePage() {
   const date = TARGET_DATE;
   const record =
@@ -183,10 +200,7 @@ export function homePage() {
         <span class="status awaiting"><span class="dot"></span>Awaiting</span>
       </header>
       <p class="board-draw">${meta.state} ${meta.label} draw</p>
-      <div class="board-wait">
-        <span class="board-wait-label">Result awaited</span>
-        <span class="board-wait-time">Draw at ${meta.time} IST</span>
-      </div>
+      ${boardTimer(slot)}
       <footer class="board-foot">
         <a class="btn btn-ghost btn-small" href="/results/${date}/#${slot}">Date page ${icon("arrow")}</a>
       </footer>
@@ -197,7 +211,7 @@ export function homePage() {
       <header class="board-top">
         <span class="slot-pill">${meta.label}</span>
         <span class="board-state">${meta.state}</span>
-        ${statusBadge(draw, { compact: true })}
+        ${statusBadge(draw, { compact: true, live: date === istDateString() })}
       </header>
       <p class="board-draw">${slot === latestSlot ? `<span class="latest-tag">Latest</span> ` : ""}<a href="/result/${date}/${slot}/">${esc(displayName(draw))}</a></p>
       <div class="board-main">
@@ -1736,7 +1750,7 @@ function bnDrawCard(date, slot) {
   }
   const a = assetPaths(date, slot);
   return `<article class="draw-card" style="${slotStyle(slot)}">
-    <div class="draw-card-top"><span class="slot-pill">${meta.label}</span><span class="state">${meta.state}</span>${statusBadge(draw, { compact: true })}</div>
+    <div class="draw-card-top"><span class="slot-pill">${meta.label}</span><span class="state">${meta.state}</span>${statusBadge(draw, { compact: true, live: date === istDateString() })}</div>
     <h3><a href="/result/${date}/${slot}/">${esc(displayName(draw))}</a></h3>
     <div class="first-line"><span class="series-badge">${esc(draw.series)}</span><span class="first-number">${esc(draw.first)}</span></div>
     <div class="amount">১ম পুরস্কার <b>${AMOUNTS["1st"]}</b> · ড্র ${esc(draw.drawNumber)}</div>

@@ -10,6 +10,22 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* Wall-clock seconds since midnight in IST, regardless of visitor timezone. */
+  const IST_CLOCK = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  const istSeconds = () => {
+    const parts = {};
+    for (const part of IST_CLOCK.formatToParts(new Date())) {
+      if (part.type !== "literal") parts[part.type] = part.value;
+    }
+    return (Number(parts.hour) % 24) * 3600 + Number(parts.minute) * 60 + Number(parts.second);
+  };
+
   const AMOUNT = {
     "1st": 10000000,
     consolation: 1000,
@@ -202,23 +218,6 @@
   const countdown = $("[data-countdown]");
   if (countdown) {
     const text = $("[data-countdown-text]", countdown);
-    const formatter = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Kolkata",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    });
-
-    function istSeconds() {
-      const parts = Object.fromEntries(
-        formatter
-          .formatToParts(new Date())
-          .filter((part) => part.type !== "literal")
-          .map((part) => [part.type, part.value]),
-      );
-      return (Number(parts.hour) % 24) * 3600 + Number(parts.minute) * 60 + Number(parts.second);
-    }
 
     function nextDrawInfo() {
       const now = istSeconds();
@@ -238,15 +237,80 @@
       const hours = Math.floor(info.remaining / 3600);
       const minutes = Math.floor((info.remaining % 3600) / 60);
       const seconds = info.remaining % 60;
-      const clock = `${hours > 0 ? `${hours}h ` : ""}${minutes}m ${String(seconds).padStart(2, "0")}s`;
+      const clock = [hours, minutes, seconds].map((n) => String(n).padStart(2, "0")).join(":");
       if (text) {
-        text.innerHTML = `Next draw <b>${info.label}</b> in <b>${clock}</b>`;
+        text.innerHTML = `Next <b>${info.label}</b> &middot; <b class="cd-clock">${clock}</b>`;
       }
       countdown.classList.toggle("urgent", info.remaining <= 900);
     }
 
     renderCountdown();
     window.setInterval(renderCountdown, 1000);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* per-card countdown on awaited draws                               */
+  /* ---------------------------------------------------------------- */
+
+  const boardTimers = $$("[data-board-timer]");
+  if (boardTimers.length) {
+    const DRAW_TIMES = [13 * 3600, 18 * 3600, 20 * 3600];
+    const pad = (n) => String(n).padStart(2, "0");
+
+    const items = boardTimers.map((el) => {
+      const [h, m] = String(el.dataset.drawAt || "").split(":").map(Number);
+      const at = (h || 0) * 3600 + (m || 0) * 60;
+      let prev = 0;
+      for (const t of DRAW_TIMES) if (t < at) prev = t;
+      if (!prev) prev = DRAW_TIMES[DRAW_TIMES.length - 1];
+      return {
+        el,
+        at,
+        gap: (at - prev + 86400) % 86400 || 86400,
+        h: $("[data-t-h]", el),
+        m: $("[data-t-m]", el),
+        s: $("[data-t-s]", el),
+        fill: $("[data-t-fill]", el),
+        status: $("[data-t-status]", el),
+        last: -1,
+      };
+    });
+
+    const paintTimer = () => {
+      const now = istSeconds();
+      for (const item of items) {
+        const left = item.at - now;
+        const closed = left <= 0;
+        const remaining = closed ? 0 : left;
+
+        const done = Math.min(1, Math.max(0, (item.gap - remaining) / item.gap));
+        if (item.fill) item.fill.style.width = `${(done * 100).toFixed(2)}%`;
+
+        const ss = remaining % 60;
+        if (item.last !== ss) {
+          if (item.h) item.h.textContent = pad(Math.floor(remaining / 3600));
+          if (item.m) item.m.textContent = pad(Math.floor((remaining % 3600) / 60));
+          if (item.s) item.s.textContent = pad(ss);
+          if (!reduceMotion) {
+            item.el.classList.remove("is-tock");
+            void item.el.offsetWidth;
+            item.el.classList.add("is-tock");
+          }
+          item.last = ss;
+        }
+
+        item.el.classList.toggle("is-closed", closed);
+        if (closed && item.status) {
+          item.status.textContent =
+            -left < 2700
+              ? "Draw closed \u2014 numbers usually land within 15\u201345 minutes."
+              : "Result still not published. The official gazette is the final word.";
+        }
+      }
+    };
+
+    paintTimer();
+    window.setInterval(paintTimer, 1000);
   }
 
   /* ---------------------------------------------------------------- */

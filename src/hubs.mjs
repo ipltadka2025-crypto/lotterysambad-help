@@ -97,7 +97,7 @@ function statusCallout(draw, date, slot) {
 function slotHistoryTable(slot, rows) {
   if (!rows.length) return "";
   return `<table class="prize-table" tabindex="0" aria-label="Recent ${SLOT[slot].label} results">
-    <thead><tr><th>Date</th><th>Draw</th><th>Series</th><th>1st prize</th><th>Status</th></tr></thead>
+    <thead><tr><th>Date</th><th>Draw</th><th>Series</th><th>1st prize</th><th>Gazette</th></tr></thead>
     <tbody>${rows
       .map(
         ({ date, draw }) => `<tr>
@@ -105,7 +105,7 @@ function slotHistoryTable(slot, rows) {
         <td>${esc(displayName(draw))}<br><span class="muted" style="font-size:12px">Draw ${esc(draw.drawNumber)}</span></td>
         <td><b>${esc(draw.series)}</b></td>
         <td class="mono"><b>${esc(draw.first)}</b></td>
-        <td>${draw.verified ? `<span class="status verified"><span class="dot"></span>Verified</span>` : `<span class="status pending"><span class="dot"></span>Pending</span>`}</td>
+        <td>${draw.verified ? `<span class="status verified"><span class="dot"></span>Verified</span>` : `<span class="status pending" title="Published from the result feed; gazette verification pending"><span class="dot"></span>Not yet</span>`}</td>
       </tr>`,
       )
       .join("")}</tbody>
@@ -329,7 +329,7 @@ ${pageHeroBlock({
             <div><dt>Series</dt><dd>${esc(draw.series)}</dd></div>
             <div><dt>1st prize</dt><dd>${esc(draw.first)}</dd></div>
             <div><dt>Result</dt><dd>${meta.time} IST</dd></div>
-            <div><dt>Verified</dt><dd>${draw.verified ? "Yes" : "Pending"}</dd></div>
+            <div><dt>Gazette check</dt><dd>${draw.verified ? "Verified" : "Not yet"}</dd></div>
           </dl>
           ${
             draw.officialPdf

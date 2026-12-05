@@ -184,6 +184,19 @@ jobs:
           wranglerVersion: "4.170.0"
           command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME || 'lotterysambad-help' }} --branch=main --commit-dirty=true
 
+      - name: Restore IndexNow state
+        if: steps.decide.outputs.build == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .indexnow-state.json
+          key: indexnow-${{ github.run_id }}
+          restore-keys: |
+            indexnow-
+
+      - name: Submit changed pages to IndexNow
+        if: steps.decide.outputs.build == 'true'
+        run: node pipeline/indexnow.mjs
+
       - name: Commit refreshed data
         if: steps.decide.outputs.build == 'true'
         run: |

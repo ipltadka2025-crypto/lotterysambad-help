@@ -32,6 +32,9 @@ venv/
 # FTP deploy state
 .ftp-deploy-sync-state.json
 
+# IndexNow submission state
+.indexnow-state.json
+
 # Wrangler / Cloudflare local state
 .wrangler/
 

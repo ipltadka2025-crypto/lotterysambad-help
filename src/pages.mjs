@@ -1032,9 +1032,9 @@ ${pageHero({
   eyebrow: "Old results · previous draws",
   title: "Lottery Sambad old result",
   lede: latestOld
-    ? `Every previous Lottery Sambad draw from the last 30 days, with the result poster, full 2nd–5th prize table and a PDF download. Updated ${esc(prettyDate(LATEST_DATE))}; the newest old result is <strong>${esc(SLOT[latestOld.slot].label)} · ${esc(shortDate(latestOld.date))} — ${esc(latestOld.draw.series)} ${esc(latestOld.draw.first)}</strong>.`
-    : "Every previous Lottery Sambad draw from the last 30 days, with the result poster, full 2nd–5th prize table and a PDF download.",
-  meta: `<span>${icon("calendar")} ${ARCHIVE_DATES.length} dates</span><span>${icon("ticket")} ${archiveDrawCount} draws</span><span>${icon("image")} Posters + PDF</span><span>${icon("clock")} 1 PM · 6 PM · 8 PM</span>`,
+    ? `Every published Lottery Sambad draw from the last 30 days, with the result poster, full 2nd–5th prize table and a PDF download. Newest old result: <strong>${esc(SLOT[latestOld.slot].label)} · ${esc(shortDate(latestOld.date))} — ${esc(latestOld.draw.series)} ${esc(latestOld.draw.first)}</strong>.`
+    : "Every published Lottery Sambad draw from the last 30 days, with the result poster, full 2nd–5th prize table and a PDF download.",
+  meta: `<span>${icon("refresh")} Updated ${esc(prettyDate(LATEST_DATE))}</span><span>${icon("calendar")} ${ARCHIVE_DATES.length} dates</span><span>${icon("ticket")} ${archiveDrawCount} draws</span><span>${icon("image")} Posters + PDF</span><span>${icon("clock")} 1 PM · 6 PM · 8 PM</span>`,
   actions: `<a class="btn btn-primary" href="#old-results-by-date">${icon("calendar")} Browse by date</a><a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check a ticket</a>`,
 })}
 <div class="wrap">

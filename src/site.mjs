@@ -311,6 +311,21 @@ const VERIFIED_TOTAL = [...RECORDS.values()].reduce(
 );
 const DRAW_TOTAL = [...RECORDS.values()].reduce((n, r) => n + Object.keys(r.slots).length, 0);
 
+/* Verification lags a fresh draw by the time the official PDF appears, so the
+ * masthead counts completed days only. Today's cards carry their own badge. */
+const EARLIER_RECORDS = [...RECORDS.values()].filter((r) => r.date !== TARGET_DATE);
+const EARLIER_TOTAL = EARLIER_RECORDS.reduce((n, r) => n + Object.keys(r.slots).length, 0);
+const EARLIER_VERIFIED = EARLIER_RECORDS.reduce(
+  (n, r) => n + Object.values(r.slots).filter((d) => d.verified).length,
+  0
+);
+const VERIFIED_LABEL =
+  EARLIER_TOTAL === 0
+    ? "Gazette verification shown on every result"
+    : EARLIER_VERIFIED === EARLIER_TOTAL
+      ? `All ${EARLIER_TOTAL} earlier results gazette-verified`
+      : `${EARLIER_VERIFIED} of ${EARLIER_TOTAL} earlier results gazette-verified`;
+
 const STATS = buildStats();
 
 function buildStats() {
@@ -416,7 +431,7 @@ function header(lang = "en", active = "") {
       <span class="live-dot"></span>
       <span><strong>Updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</strong></span>
       <span class="topbar-sep">·</span>
-      <span>${VERIFIED_TOTAL} of ${DRAW_TOTAL} draws gazette-verified</span>
+      <span>${VERIFIED_LABEL}</span>
     </div>
     <div class="topbar-right">
       <a href="/about/#sources">Official sources</a>

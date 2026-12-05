@@ -94,6 +94,23 @@ automatically when a draw becomes verified.
 
 ---
 
+## Search engine discovery
+
+- `sitemap.xml` (and the `/sitemap_index.xml` alias) lists every page and
+  result poster for Google.
+- After each deploy that follows new draw data, `pipeline/indexnow.mjs` POSTs
+  the homepage, hubs, the newest two date pages and their draw pages to
+  [IndexNow](https://www.indexnow.org/). One ping reaches Bing, Yandex, Seznam
+  and Naver. Google does not use IndexNow.
+- The protocol key is public by design and served at
+  `/<32-character-key>.txt` from `src/static/`. Do not delete that file: it is
+  also what proves ownership to IndexNow.
+- Pings are throttled to one per 10 minutes and skipped when the draw
+  fingerprint is unchanged, so 5-minute refresh runs during a draw do not spam
+  the endpoint. `/sitemap.xml` remains the fallback if a ping is rejected.
+
+---
+
 ## Project layout
 
 ```
@@ -109,6 +126,7 @@ pipeline/
   check_site.mjs       static link/asset/JSON QA
   check_http.mjs       HTTP sweep against a running server
   check_assets.py      Pillow/PyMuPDF decode check
+  indexnow.mjs         IndexNow ping after deploy
 data/
   draws/               committed source of truth (one JSON per date)
   index.json           committed archive index

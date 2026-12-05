@@ -122,8 +122,13 @@ async function main() {
     return;
   }
 
-  if (!force && state.fingerprint === fingerprint && recentlySubmitted) {
-    log(`no new draws and last ping was under 10 minutes ago; skipping`);
+  if (!force && state.fingerprint === fingerprint) {
+    log("no new draws since the last ping; skipping");
+    return;
+  }
+
+  if (!force && recentlySubmitted) {
+    log("last ping was under 10 minutes ago; skipping");
     return;
   }
 

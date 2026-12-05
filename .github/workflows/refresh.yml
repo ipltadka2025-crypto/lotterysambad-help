@@ -209,12 +209,28 @@ jobs:
           fi
           git commit -m "data: refresh $(date -u +'%Y-%m-%dT%H:%MZ')"
           for attempt in 1 2 3; do
-            if git push; then
+            if ! git fetch origin main; then
+              echo "Fetch failed (attempt $attempt)."
+              sleep 5
+              continue
+            fi
+            # A scheduled run can land the same draw a few seconds before this
+            # run reaches this step. Nothing to push in that case.
+            if git diff --quiet FETCH_HEAD -- data/draws data/index.json; then
+              echo "Remote already carries this data; nothing to push."
+              exit 0
+            fi
+            if ! git rebase --autostash FETCH_HEAD; then
+              git rebase --abort 2>/dev/null || true
+              echo "Data changed upstream; adopting the remote copy. The next run rebuilds from it."
+              git reset --hard FETCH_HEAD
+              exit 0
+            fi
+            if git push origin HEAD:main; then
               echo "Data pushed on attempt $attempt."
               exit 0
             fi
-            echo "Push rejected; rebasing on origin/main (attempt $attempt)."
-            git pull --rebase --autostash origin main
+            sleep 5
           done
           echo "Could not push refreshed data after 3 attempts." >&2
           exit 1

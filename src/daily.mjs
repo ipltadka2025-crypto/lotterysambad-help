@@ -450,7 +450,7 @@ ${breadcrumb([["/", "Home"], ["/daily/", "Daily update"], [path, shortDate(date)
       <article class="daily-block wrap-up">
         <header><span class="daily-stamp">8:45 PM IST</span><span class="slot-pill">Wrap</span></header>
         <h2>Full-day wrap — ${draws.length === 3 ? "all three draws published" : `${draws.length} of 3 published`}</h2>
-        <p>${draws.length === 3 ? `All three draws for ${esc(record.dateLabel)} are now published. ${firstPrizeEndings}.` : `The day is not complete yet. Published so far: ${draws.length ? draws.map((s) => `${SLOT[s].label} ${record.slots[s].series} ${record.slots[s].first}`).join(", ") : "none"}. Pending: ${pending.map((s) => SLOT[s].label).join(" and ") || "none"}.`}</p>
+        <p>${draws.length === 3 ? `All three draws for ${esc(record.dateLabel)} are now published. ${firstPrizeEndings}.` : `The day is not complete yet. Published so far: ${draws.length ? draws.map((s) => `${SLOT[s].label} ${record.slots[s].series} ${record.slots[s].first}`).join(", ") : "none"}. Still awaited: ${pending.map((s) => SLOT[s].label).join(" and ") || "none"}.`}</p>
         <p>Across the ${draws.length} published draw${draws.length === 1 ? "" : "s"}, this site recorded ${countPrizeNumbers(record)} prize numbers in the 2nd–5th tiers. ${verified === draws.length && draws.length ? "Every draw passed the gazette cross-check." : verified ? `${verified} passed the gazette cross-check; the rest are still marked pending.` : "Gazette verification is pending for the published draws."}</p>
         <p>Tomorrow is ${esc(nextWeekday)}, ${esc(prettyDate(nextDate))}. The first result is the 1 PM Nagaland draw at 1:00 PM IST.</p>
       </article>

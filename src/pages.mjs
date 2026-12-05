@@ -1431,7 +1431,7 @@ ${pageHero({
         <div class="verify-box">
           <div class="row"><span>Draws archived</span><b>${DRAW_TOTAL}</b></div>
           <div class="row"><span>Gazette verified</span><b class="ok">${VERIFIED_TOTAL}</b></div>
-          <div class="row"><span>Pending verification</span><b>${DRAW_TOTAL - VERIFIED_TOTAL}</b></div>
+          <div class="row"><span>Awaiting gazette check</span><b>${DRAW_TOTAL - VERIFIED_TOTAL}</b></div>
           <div class="row"><span>Archive window</span><b>${ARCHIVE_DATES.length} days</b></div>
           <div class="row"><span>Last build</span><b>${esc(timeLabel(index.generatedAt))}</b></div>
         </div>

@@ -509,7 +509,8 @@ writeFile(
   "_redirects",
   `# LOTTERYSAMBAD.HELP — sitemap aliases for Cloudflare Pages.
 
-/sitemap /sitemap.xml 301
+/sitemap /sitemap.xml 200
+/sitemap/ /sitemap.xml 200
 /sitemap.xml/ /sitemap.xml 301
 /sitemap_index.xml/ /sitemap_index.xml 301
 /sitemap-index.xml /sitemap.xml 301
@@ -549,7 +550,11 @@ AddDefaultCharset UTF-8
   RewriteRule ^sitemap_index\.xml/$ /sitemap_index.xml [L,R=301]
   RewriteRule ^sitemap-index\.xml$ /sitemap.xml [L,R=301]
   RewriteRule ^sitemap-index\.xml/$ /sitemap.xml [L,R=301]
-  RewriteRule ^sitemap$ /sitemap.xml [L,R=301]
+  # Serve the sitemap directly at /sitemap (200, no redirect). Google caches a
+  # failed sitemap URL, and Cloudflare can treat *.xml paths differently, so an
+  # extensionless URL gives Search Console a clean fetch target.
+  RewriteRule ^sitemap$ /sitemap.xml [L]
+  RewriteRule ^sitemap/$ /sitemap.xml [L]
 
   # http -> https on the canonical domain.
   # Cloudflare terminates TLS at the edge and may connect to the origin over

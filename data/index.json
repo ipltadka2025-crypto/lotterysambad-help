@@ -1,10 +1,21 @@
 {
-  "generatedAt": "2026-12-05T06:44:27+05:30",
-  "generatedAtLabel": "05 Dec 2026, 06:44 AM IST",
+  "generatedAt": "2026-12-05T13:50:00+05:30",
+  "generatedAtLabel": "05 Dec 2026, 01:50 PM IST",
   "today": "2026-12-05",
-  "totalDates": 32,
-  "totalDraws": 96,
+  "totalDates": 33,
+  "totalDraws": 97,
   "dates": [
+    {
+      "date": "2026-12-05",
+      "dateLabel": "05 December 2026",
+      "dateShort": "05 Dec 2026",
+      "weekday": "Saturday",
+      "slotCount": 1,
+      "complete": false,
+      "slots": [
+        "1pm"
+      ]
+    },
     {
       "date": "2026-12-04",
       "dateLabel": "04 December 2026",

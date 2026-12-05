@@ -26,8 +26,6 @@ import {
   TARGET_RECORD,
   YESTERDAY_DATE,
   ARCHIVE_DATES,
-  VERIFIED_TOTAL,
-  DRAW_TOTAL,
   esc,
   attr,
   displayName,
@@ -118,7 +116,7 @@ function hubLinks(current) {
     ["/6pm/", "6 PM Sikkim", "6pm"],
     ["/8pm/", "8 PM Nagaland", "8pm"],
     ["/yesterday/", "Yesterday", null],
-    ["/results/", "30-day archive", null],
+    ["/results/", "Old result", null],
     ["/daily/", "Daily update", null],
   ].filter(([href]) => href !== current);
   return `<div class="draw-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
@@ -189,7 +187,7 @@ function slotEditorial(slot, { draw, date }) {
       <p>At 00:05 IST this page is rebuilt for the new calendar date. The title changes to the new day, the "today" label moves forward, and the previous night's numbers stay available on their own dated page and in the <a href="/yesterday/">yesterday hub</a>. That is deliberate: a page that keeps yesterday's date in its title all morning is a page that search engines treat as stale, and a page that quietly relabels old numbers as "today" is worse.</p>
       <p>So if you arrive here at 6 AM, you will see today's date, a clear note that the 8 PM draw has not run yet, and the most recent published result labelled with its real date. Nothing is disguised.</p>
       <h3>Late-night checks</h3>
-      <p>Use the <a href="/checker/">ticket checker</a> rather than eyeballing a long prize list. It compares your five digits against all five tiers for the date and slot you choose, and it runs entirely in your browser. If you are checking a ticket from a previous night, open <a href="/yesterday/">yesterday's results</a> or the <a href="/results/">30-day archive</a> — the numbers are the same ones printed in the gazette.</p>`;
+      <p>Use the <a href="/checker/">ticket checker</a> rather than eyeballing a long prize list. It compares your five digits against all five tiers for the date and slot you choose, and it runs entirely in your browser. If you are checking a ticket from a previous night, open <a href="/yesterday/">yesterday's results</a> or <a href="/results/">old results</a> — the numbers are the same ones printed in the gazette.</p>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -349,7 +347,7 @@ ${pageHeroBlock({
   <section class="section-tight">
     <div class="section-head" style="margin-bottom:16px">
       <div><span class="eyebrow">Keep going</span><h2 style="font-size:28px">Other results</h2></div>
-      <a class="link-arrow" href="/results/">30-day archive ${icon("arrow")}</a>
+      <a class="link-arrow" href="/results/">All old results ${icon("arrow")}</a>
     </div>
     ${hubLinks(path)}
   </section>
@@ -360,7 +358,7 @@ ${pageHeroBlock({
   </section>
 
   <div class="section-tight">
-    <p class="checker-note">${VERIFIED_TOTAL} of ${DRAW_TOTAL} draws in the archive are gazette-verified. This page is an independent archive, not an official lottery website — confirm every number with the ${esc(meta.state)} gazette before claiming. Questions or corrections: <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>
+    <p class="checker-note">This page is an independent archive, not an official lottery website — confirm every number with the ${esc(meta.state)} gazette before claiming. Questions or corrections: <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>
   </div>
 </div>`;
 

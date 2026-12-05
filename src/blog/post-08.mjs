@@ -2,7 +2,7 @@ export default {
   slug: "lottery-sambad-old-results-archive",
   title: "Lottery Sambad Old Results: Using the 30-Day Archive",
   h1: "Lottery Sambad Old Results: How to Use the 30-Day Archive",
-  description: "How to find Lottery Sambad old results in the 30-day archive, jump to a date, filter by draw time, compare draws and download an old result card.",
+  description: "How to find Lottery Sambad old results on the old result page, jump to a date, filter by draw time, compare draws and download an old result poster or PDF.",
   keywords: [
     "Lottery Sambad old results",
     "Lottery Sambad 30 day archive",
@@ -24,7 +24,7 @@ export default {
   ],
   sections: [
     {
-      h2: "What the 30-day archive actually contains",
+      h2: "What the old result page actually contains",
       paragraphs: [
         "The archive is a set of date pages, not a single long list. Each date page holds up to three draws: the Nagaland 1 PM draw, the Sikkim 6 PM draw and the Nagaland 8 PM draw. When all three are present, the date is complete; when one is missing, the page still opens and shows the draws that were published.",
         "The window is rolling, not permanent. As a new date is added, the oldest date drops out, so the live index usually shows about 30 dates including today. The exact count can be 30 or 31 depending on when the page was generated. If you need a draw older than the window, this archive will not have it; use the official state lottery sources listed on the <a href=\"/about/#sources\">sources page</a>.",
@@ -36,7 +36,7 @@ export default {
       paragraphs: [
         "Start at <a href=\"/results/\">/results/</a>. Dates are grouped by month, newest first, with a card for each date showing how many draws are present and whether they are verified. On a phone, the cards stack into a single column; on a desktop, they form a grid.",
         "At the top of the archive there is a date jump control. Pick a date and press Go to open that date page directly. The picker is limited to the dates inside the rolling window, so it will not send you to a date the archive does not hold. This is faster than scrolling when you already know the date you want.",
-        "Inside a date page, each draw has its own section and its own result link. The page also has previous-date and next-date links, plus an “All dates” link back to the archive. If you are working through several days in order, those links are quicker than returning to the index each time."
+        "Inside a date page, each draw has its own section and its own result link. The page also has previous-date and next-date links, plus an â€œAll datesâ€ link back to the archive. If you are working through several days in order, those links are quicker than returning to the index each time."
       ]
     },
     {
@@ -58,7 +58,7 @@ export default {
       h2: "Reading an archived result page",
       paragraphs: [
         "An archived result page is laid out like today's result page. The header gives the draw name, date, weekday, series and first-prize number. Below that, the five prize tiers are listed in full, with the 2nd, 3rd and 4th prizes in grids of ten and the 5th prize in a grid of one hundred.",
-        "The verification box tells you whether the draw is marked “Gazette verified” or still pending. A verified draw has passed the OCR cross-check described on the <a href=\"/about/#methodology\">methodology page</a>. A pending draw is published but not yet confirmed against the scanned gazette. Pending is not the same as wrong; it means the check has not completed.",
+        "The verification box tells you whether the draw is marked â€œGazette verifiedâ€ or still pending. A verified draw has passed the OCR cross-check described on the <a href=\"/about/#methodology\">methodology page</a>. A pending draw is published but not yet confirmed against the scanned gazette. Pending is not the same as wrong; it means the check has not completed.",
         "Near the prize table you will find the official gazette link, the result image and the PDF download. The gazette is the source of record. The image and PDF are convenient copies generated from the same data. If the page and the gazette ever disagree, the gazette wins, and you should report the difference through the contact address on the <a href=\"/about/\">about page</a>."
       ]
     },
@@ -66,14 +66,14 @@ export default {
       h2: "Comparing draws without fooling yourself",
       paragraphs: [
         "The archive makes comparison easy: open a date and you can see all three slots side by side, or open consecutive dates and compare the first-prize numbers. You can also use the <a href=\"/statistics/\">statistics page</a> for frequency counts across the window. These are descriptions of what has appeared, not forecasts of what will appear next.",
-        "A common mistake is to treat a number that has not appeared for several days as “due”. Each draw is independent, and the published lists are redrawn. The archive can tell you that a number appeared three times last month; it cannot tell you that the number is more likely tomorrow. Confusing the two is the gambler's fallacy, and it is expensive.",
+        "A common mistake is to treat a number that has not appeared for several days as â€œdueâ€. Each draw is independent, and the published lists are redrawn. The archive can tell you that a number appeared three times last month; it cannot tell you that the number is more likely tomorrow. Confusing the two is the gambler's fallacy, and it is expensive.",
         "Comparison is still useful for practical questions. Did the 1 PM and 8 PM draws use the same series on a date? How often did a particular last-four pair appear in the 5th prize? Did a date have a missing slot? Those are questions about the record, and the archive answers them without pretending to predict the next draw."
       ]
     },
     {
       h2: "Downloading an old result card",
       paragraphs: [
-        "Every draw in the archive has a PNG image and an A4 PDF. The image is 1080 × 1620 pixels and is designed for a phone screen or a quick share; the PDF is the better choice for printing. The file names include the slot and the date, so a downloaded card is easy to identify later.",
+        "Every draw in the archive has a PNG image and an A4 PDF. The image is 1080 Ã— 1620 pixels and is designed for a phone screen or a quick share; the PDF is the better choice for printing. The file names include the slot and the date, so a downloaded card is easy to identify later.",
         "Each date with more than one draw also has a combined PDF: a cover page followed by the individual draw pages. That is the most convenient file when you need the whole date rather than one slot. The <a href=\"/blog/lottery-sambad-result-image-pdf-download/\">download guide</a> explains the formats and their limits in detail.",
         "Downloaded cards are copies, not claim documents. Keep the original ticket and use the official gazette for a claim. A result card is useful for your own records, for sharing with family, or for printing a noticeboard copy; it does not replace the state lottery's record."
       ]

@@ -25,6 +25,7 @@ function staticVer(file) {
 }
 const CSS_VER = staticVer("site.css");
 const JS_VER = staticVer("site.js");
+const OLD_VER = staticVer("old-results.js");
 
 const SITE = "https://lotterysambad.help";
 const SITE_NAME = "LOTTERYSAMBAD.HELP";
@@ -311,21 +312,6 @@ const VERIFIED_TOTAL = [...RECORDS.values()].reduce(
 );
 const DRAW_TOTAL = [...RECORDS.values()].reduce((n, r) => n + Object.keys(r.slots).length, 0);
 
-/* Verification lags a fresh draw by the time the official PDF appears, so the
- * masthead counts completed days only. Today's cards carry their own badge. */
-const EARLIER_RECORDS = [...RECORDS.values()].filter((r) => r.date !== TARGET_DATE);
-const EARLIER_TOTAL = EARLIER_RECORDS.reduce((n, r) => n + Object.keys(r.slots).length, 0);
-const EARLIER_VERIFIED = EARLIER_RECORDS.reduce(
-  (n, r) => n + Object.values(r.slots).filter((d) => d.verified).length,
-  0
-);
-const VERIFIED_LABEL =
-  EARLIER_TOTAL === 0
-    ? "Gazette verification shown on every result"
-    : EARLIER_VERIFIED === EARLIER_TOTAL
-      ? `All ${EARLIER_TOTAL} earlier results gazette-verified`
-      : `${EARLIER_VERIFIED} of ${EARLIER_TOTAL} earlier results gazette-verified`;
-
 const STATS = buildStats();
 
 function buildStats() {
@@ -398,7 +384,7 @@ function navItems(lang = "en") {
       ["/6pm/", "৬টা"],
       ["/8pm/", "৮টা"],
       ["/yesterday/", "গতকাল"],
-      ["/results/", "আর্কাইভ"],
+      ["/results/", "পুরোনো ফলাফল"],
       ["/daily/", "দৈনিক"],
     ];
   }
@@ -407,7 +393,7 @@ function navItems(lang = "en") {
     ["/6pm/", "6 PM"],
     ["/8pm/", "8 PM"],
     ["/yesterday/", "Yesterday"],
-    ["/results/", "Archive"],
+    ["/results/", "Old Result"],
     ["/daily/", "Daily"],
   ];
 }
@@ -430,8 +416,6 @@ function header(lang = "en", active = "") {
     <div class="topbar-left">
       <span class="live-dot"></span>
       <span><strong>Updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</strong></span>
-      <span class="topbar-sep">·</span>
-      <span>${VERIFIED_LABEL}</span>
     </div>
     <div class="topbar-right">
       <a href="/about/#sources">Official sources</a>
@@ -506,7 +490,7 @@ function footer(lang = "en") {
           ${SLOTS.map((s) => `<a href="/${s}/">${SLOT[s].label} ${bn ? "রেজাল্ট" : "result"}</a>`).join("")}
           <a href="/yesterday/">${bn ? "গতকালের ফলাফল" : "Yesterday"}</a>
           <a href="/daily/">${bn ? "দৈনিক আপডেট" : "Daily update"}</a>
-          <a href="/results/">${bn ? "৩০ দিনের আর্কাইভ" : "30-day archive"}</a>
+          <a href="/results/">${bn ? "পুরোনো ফলাফল" : "Old results"}</a>
         </div>
       </div>
       <div>
@@ -585,6 +569,12 @@ const DEFAULT_KEYWORDS = [
   "lottery sambad result today 2026",
   "lottery sambad result yesterday",
   "lottery sambad result archive",
+  "lottery sambad old result",
+  "lottery sambad old result 2026",
+  "lottery sambad previous result",
+  "dear lottery old result",
+  "lottery sambad old result image",
+  "lottery sambad old result pdf",
   "lottery sambad result check",
   "lottery sambad ticket check",
   "lottery sambad prize claim",
@@ -627,6 +617,7 @@ function layout({
   preload = [],
   keywords = [],
   article = null,
+  scripts = "",
 }) {
   const url = canonical(pagePath);
   const og = ogImage.startsWith("http") ? ogImage : SITE + ogImage;
@@ -694,6 +685,7 @@ ${header(lang, active)}
 <main id="main">${body}</main>
 ${footer(lang)}
 ${bottomNav(lang, pagePath)}
+${scripts}
 <script src="/assets/site.js?v=${JS_VER}" defer></script>
 </body>
 </html>`;
@@ -1062,6 +1054,9 @@ export {
   STATIC,
   DATA,
   ASSETS,
+  CSS_VER,
+  JS_VER,
+  OLD_VER,
   SITE,
   SITE_NAME,
   EMAIL,

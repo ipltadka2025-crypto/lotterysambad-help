@@ -21,6 +21,7 @@ import {
   LAST7,
   VERIFIED_TOTAL,
   DRAW_TOTAL,
+  OLD_VER,
   STATS,
   esc,
   attr,
@@ -329,13 +330,13 @@ export function homePage() {
           <div><dt>Result date</dt><dd>${esc(prettyDate(date))}</dd></div>
           <div><dt>Weekday</dt><dd>${esc(record.weekday)}</dd></div>
           <div><dt>Draws published</dt><dd>${todaySlots.length} of 3</dd></div>
-          <div><dt>Gazette verified</dt><dd>${verifiedToday} of ${todaySlots.length || 0}</dd></div>
+          <div><dt>Verification</dt><dd>${todaySlots.length === 0 ? "Awaiting first draw" : verifiedToday === todaySlots.length ? "Gazette-checked" : "Pending official gazette"}</dd></div>
           <div><dt>Archive depth</dt><dd>${ARCHIVE_DATES.length} dates · ${STATS.draws} draws</dd></div>
           <div><dt>Next draw</dt><dd>${pendingSlots.length ? `${SLOT[pendingSlots[0]].time} IST` : "Tomorrow · 1:00 PM IST"}</dd></div>
         </dl>
         <div class="brief-links">
           <a class="link-arrow" href="/results/${date}/">All draws for ${esc(shortDate(date))} ${icon("arrow")}</a>
-          <a class="link-arrow" href="/results/">30-day result archive ${icon("arrow")}</a>
+          <a class="link-arrow" href="/results/">Old result archive ${icon("arrow")}</a>
           <a class="link-arrow" href="/statistics/">Number frequency report ${icon("arrow")}</a>
         </div>
       </aside>
@@ -350,7 +351,7 @@ export function homePage() {
       <div class="board-title">
         <span class="board-eyebrow"><span class="live-dot gold"></span> Lottery Sambad · ${esc(record.weekday)}</span>
         <h1>Lottery Sambad result <em>${esc(record.dateLabel)}</em></h1>
-        <p class="board-sub">${todaySlots.length} of 3 draws published${todaySlots.length ? ` · ${verifiedToday} gazette-verified` : ""} · updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</p>
+        <p class="board-sub">${todaySlots.length} of 3 draws published · updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</p>
       </div>
       <div class="countdown board-countdown" data-countdown>
         <span class="live-dot gold"></span>
@@ -362,7 +363,7 @@ export function homePage() {
     <div class="board-meta-row">
       <div class="notice board-notice">
         ${icon("info")}
-        <span><b>${todaySlots.length} of 3 results published</b> for ${esc(record.dateLabel)}${todaySlots.length ? `, ${verifiedToday} gazette-verified` : ""}. Results usually appear 15–45 minutes after each draw and this board updates automatically.</span>
+        <span><b>${todaySlots.length} of 3 results published</b> for ${esc(record.dateLabel)}. Results usually appear 15–45 minutes after each draw and this board updates automatically.</span>
       </div>
       <div class="board-checker" aria-labelledby="board-checker-title">
         <span class="eyebrow muted">Ticket checker</span>
@@ -397,7 +398,7 @@ ${brief}
         <h2>Lottery Sambad old results</h2>
         <p>Every date keeps the 1 PM, 6 PM and 8 PM draws together, with an image and PDF for each. The full archive covers 30 days.</p>
       </div>
-      <a class="link-arrow" href="/results/">30-day archive ${icon("arrow")}</a>
+      <a class="link-arrow" href="/results/">All old results ${icon("arrow")}</a>
     </div>
     ${archiveStrip(LAST7)}
     <div class="archive-legend">
@@ -586,7 +587,7 @@ export function pendingDatePage(date) {
   const description = `Lottery Sambad result for ${dateLabel} is published here as each draw closes: 1 PM Nagaland, 6 PM Sikkim and 8 PM Nagaland, usually within 15–45 minutes of the draw.`;
 
   const body = `
-${breadcrumb([["/", "Home"], ["/results/", "Results"], [path, shortDate(date)]])}
+${breadcrumb([["/", "Home"], ["/results/", "Old result"], [path, shortDate(date)]])}
 ${pageHero({
   eyebrow: `Lottery Sambad · ${weekday}`,
   title: `Lottery Sambad result — ${dateLabel}`,
@@ -684,7 +685,6 @@ export function datePage(date) {
   const record = RECORDS.get(date);
   if (!record) return null;
   const draws = SLOTS.filter((s) => record.slots[s]);
-  const verified = draws.filter((s) => record.slots[s].verified).length;
   const a = assetPaths(date, draws[0] || "1pm");
   const path = `/results/${date}/`;
   const title = `Lottery Sambad Result ${record.dateShort} — 1 PM, 6 PM & 8 PM`;
@@ -693,12 +693,12 @@ export function datePage(date) {
     .join(", ")}. Full prize tables, images and PDFs, with official gazette verification.`;
 
   const body = `
-${breadcrumb([["/", "Home"], ["/results/", "Results"], [path, record.dateShort]])}
+${breadcrumb([["/", "Home"], ["/results/", "Old result"], [path, record.dateShort]])}
 ${pageHero({
   eyebrow: `Lottery Sambad · ${record.weekday}`,
   title: `Lottery Sambad result — ${record.dateLabel}`,
-  lede: `All three draws for ${record.weekday}, ${record.dateLabel}. ${draws.length} of 3 results published, ${verified} gazette-verified. Open a draw for the full 2nd–5th prize tables, or download the combined daily PDF.`,
-  meta: `${draws.map((s) => statusBadge(record.slots[s])).join("")}<span>${icon("clock")} ${draws.length} of 3 draws published</span><span>${icon("shield")} ${verified} verified</span>`,
+  lede: `All three draws for ${record.weekday}, ${record.dateLabel}. ${draws.length} of 3 results published. Open a draw for the full 2nd–5th prize tables, or download the combined daily PDF.`,
+  meta: `${draws.map((s) => statusBadge(record.slots[s])).join("")}<span>${icon("clock")} ${draws.length} of 3 draws published</span>`,
   actions: `${hasFile(a.dailyPdf) ? `<a class="btn btn-primary" href="${a.dailyPdf}" download>${icon("layers")} Download all draws (PDF)</a>` : `<a class="btn btn-primary" href="${assetPaths(date, draws[0]).pdf}" download>${icon("pdf")} Download result PDF</a>`}<a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check a ticket</a>`,
 })}
 ${stickySlots(date, "")}
@@ -714,7 +714,7 @@ ${stickySlots(date, "")}
     .join("")}
   <div class="section-tight" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
     ${dateNav(date)}
-    <a class="link-arrow" href="/results/">Back to the 30-day archive ${icon("arrow")}</a>
+    <a class="link-arrow" href="/results/">Back to old results ${icon("arrow")}</a>
   </div>
 </div>`;
 
@@ -776,7 +776,7 @@ export function resultPage(date, slot) {
   const body = `
 ${breadcrumb([
   ["/", "Home"],
-  ["/results/", "Results"],
+  ["/results/", "Old result"],
   [`/results/${date}/`, record.dateShort],
   [path, `${meta.label} result`],
 ])}
@@ -840,7 +840,7 @@ ${stickySlots(date, slot)}
   <section class="section-tight">
     <div class="section-head" style="margin-bottom:16px">
       <div><span class="eyebrow">Keep going</span><h2 style="font-size:28px">Other draws on ${shortDate(date)}</h2></div>
-      <a class="link-arrow" href="/results/">30-day archive ${icon("arrow")}</a>
+      <a class="link-arrow" href="/results/">All old results ${icon("arrow")}</a>
     </div>
     <div class="draw-grid">
       ${SLOTS.filter((s) => s !== slot)
@@ -935,51 +935,266 @@ export function archivePage() {
     </article>`;
   };
 
+  /* Newest old results with a generated poster on disk, for the 3D gallery. */
+  const gallery = [];
+  for (const date of ARCHIVE_DATES) {
+    const record = RECORDS.get(date);
+    if (!record) continue;
+    for (const slot of [...SLOTS].reverse()) {
+      const draw = record.slots?.[slot];
+      if (!draw) continue;
+      const a = assetPaths(date, slot);
+      if (!hasFile(a.thumb)) continue;
+      gallery.push({
+        date,
+        slot,
+        draw,
+        record,
+        a,
+        href: `/result/${date}/${slot}/`,
+        label: `${SLOT[slot].label} · ${shortDate(date)}`,
+      });
+      if (gallery.length >= 12) break;
+    }
+    if (gallery.length >= 12) break;
+  }
+  const latestOld = gallery[0] || null;
+  const archiveDrawCount = ARCHIVE_DATES.reduce(
+    (n, date) => n + Object.keys(RECORDS.get(date)?.slots || {}).length,
+    0,
+  );
+
+  const galleryCard = ({ date, slot, draw, a, href, label }) => {
+    const alt = `Old Lottery Sambad ${SLOT[slot].label} result for ${prettyDate(date)}: ${displayName(draw)}, series ${draw.series}, first prize ${draw.first}`;
+    return `<a class="old-card" href="${href}" data-old-card data-label="${attr(label)}" data-name="${attr(displayName(draw))}" data-series="${attr(draw.series)}" data-first="${attr(draw.first)}">
+      <img src="${a.thumb}" alt="${attr(alt)}" width="540" height="810" loading="lazy" decoding="async">
+      <span class="old-card-tag">${esc(label)}</span>
+      <span class="old-card-open">Open result ${icon("arrow")}</span>
+    </a>`;
+  };
+
+  const latestForSlot = (slot) => {
+    for (const date of ARCHIVE_DATES) {
+      const draw = RECORDS.get(date)?.slots?.[slot];
+      if (draw) return { date, draw };
+    }
+    return null;
+  };
+
+  const slotCard = (slot) => {
+    const found = latestForSlot(slot);
+    if (!found) return "";
+    const meta = SLOT[slot];
+    return `<a class="old-slot-card" href="/${slot}/" style="${slotStyle(slot)}">
+      <span class="old-slot-top"><span class="old-slot-time">${meta.label}</span><span class="old-slot-state">${meta.state}</span></span>
+      <b>${esc(found.draw.series)} ${esc(found.draw.first)}</b>
+      <span class="old-slot-date">${shortDate(found.date)} · ${esc(displayName(found.draw))}</span>
+      <span class="old-slot-link">Old ${meta.label} results ${icon("arrow")}</span>
+    </a>`;
+  };
+
+  const faqs = [
+    [
+      "How far back do old Lottery Sambad results go?",
+      "The old result page keeps a rolling 30-day window. Every night after midnight IST, the newest date is added at the top and the oldest date drops off. Each date holds up to three draws: 1 PM Nagaland, 6 PM Sikkim and 8 PM Nagaland.",
+    ],
+    [
+      "Can I download an old result image or PDF?",
+      "Yes. Every draw in the old result list has a high-resolution PNG poster and a print-ready PDF, both free and without a login. Each date also has a combined PDF with all three draws, linked from the date page.",
+    ],
+    [
+      "Where do I find the old 1 PM, 6 PM or 8 PM result?",
+      "Use the draw-time cards on this page to open the 1 PM, 6 PM or 8 PM hub, or filter the date list by slot. If you know the date, the date jump control opens that day's page with all three results together.",
+    ],
+    [
+      "Do old results include the full prize table and series?",
+      "Yes. Every old result page shows the draw name, draw number, series, first prize, all second to fifth prize numbers and the consolation note. The series matters for the first prize, so compare it as carefully as the five digits.",
+    ],
+    [
+      "Can old winning numbers predict the next draw?",
+      "No. Each draw is independent, and a number that appeared last week has exactly the same chance next week. This page is a dated record for checking tickets and claims. We do not publish predictions, leaked numbers or paid tips.",
+    ],
+    [
+      "What if the date I need is older than 30 days?",
+      "The site keeps 30 days of results. For an older draw, use the official gazette or contact the Nagaland or Sikkim lottery directorate directly. We do not guess or reconstruct missing dates; if you spot an error in the published window, email contact@lotterysambad.help with the date and slot.",
+    ],
+  ];
+
+  const plain = (html) =>
+    String(html)
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
   const body = `
-${breadcrumb([["/", "Home"], ["/results/", "30-day archive"]])}
+${breadcrumb([["/", "Home"], ["/results/", "Old result"]])}
 ${pageHero({
-  eyebrow: "Lottery Sambad old results",
-  title: "Lottery Sambad old results — 30-day archive",
-  lede: "Every draw from the last 30 days, grouped by date. Open a date for all three draws, or download an individual result image/PDF directly from the list below. All times are IST.",
-  meta: `<span>${icon("calendar")} ${ARCHIVE_DATES.length} dates</span><span>${icon("ticket")} ${DRAW_TOTAL} draws</span><span>${icon("shield")} ${VERIFIED_TOTAL} verified</span>`,
+  eyebrow: "Old results · previous draws",
+  title: "Lottery Sambad old result",
+  lede: latestOld
+    ? `Every previous Lottery Sambad draw from the last 30 days, with the result poster, full 2nd–5th prize table and a PDF download. Updated ${esc(prettyDate(LATEST_DATE))}; the newest old result is <strong>${esc(SLOT[latestOld.slot].label)} · ${esc(shortDate(latestOld.date))} — ${esc(latestOld.draw.series)} ${esc(latestOld.draw.first)}</strong>.`
+    : "Every previous Lottery Sambad draw from the last 30 days, with the result poster, full 2nd–5th prize table and a PDF download.",
+  meta: `<span>${icon("calendar")} ${ARCHIVE_DATES.length} dates</span><span>${icon("ticket")} ${archiveDrawCount} draws</span><span>${icon("image")} Posters + PDF</span><span>${icon("clock")} 1 PM · 6 PM · 8 PM</span>`,
+  actions: `<a class="btn btn-primary" href="#old-results-by-date">${icon("calendar")} Browse by date</a><a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check a ticket</a>`,
 })}
 <div class="wrap">
-  <div class="archive-toolbar" data-archive-toolbar>
-    <div class="segmented" role="group" aria-label="Filter by draw time">
-      <button type="button" class="active" data-filter="all">All draws</button>
-      ${SLOTS.map((s) => `<button type="button" data-filter="${s}">${SLOT[s].label}</button>`).join("")}
+  ${
+    gallery.length
+      ? `<section class="old-gallery-section" aria-labelledby="old-gallery-title">
+    <div class="section-head old-gallery-head">
+      <div><span class="eyebrow">Result images</span><h2 id="old-gallery-title">Old result posters, swipe to browse</h2></div>
+      <p>Every poster is generated from the published draw — series, first prize and all five tiers. Open a card for the full old result.</p>
     </div>
-    <div class="date-jump">
-      <label class="sr-only" for="date-jump">Jump to a date</label>
-      <input id="date-jump" type="date" min="${ARCHIVE_DATES[ARCHIVE_DATES.length - 1]}" max="${ARCHIVE_DATES[0]}" data-date-jump>
-      <button class="btn btn-ghost btn-small" type="button" data-date-go>Go</button>
+    <div class="old-stage" data-old-stage>
+      <canvas class="old-canvas" data-old-canvas aria-hidden="true"></canvas>
+      <div class="old-fallback" data-old-fallback>
+        <div class="old-grid">${gallery.map(galleryCard).join("")}</div>
+      </div>
+      <div class="old-hud" data-old-hud hidden>
+        <button class="old-nav" type="button" data-old-prev aria-label="Previous old result"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="old-caption">
+          <a data-old-open href="${latestOld.href}">${esc(latestOld.label)} · ${esc(latestOld.draw.series)} ${esc(latestOld.draw.first)}</a>
+          <span data-old-meta>${esc(displayName(latestOld.draw))}</span>
+        </div>
+        <button class="old-nav" type="button" data-old-next aria-label="Next old result"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="old-dots" data-old-dots hidden></div>
     </div>
-  </div>
-  <p class="checker-note" style="margin-top:10px">Use the filter to show only 1 PM, 6 PM or 8 PM results. The archive keeps a rolling 30 days — older dates are removed automatically.</p>
-  ${[...groups.entries()]
-    .map(
-      ([month, dates]) => `<section class="archive-month" data-archive-month>
-      <h2>${esc(month)}</h2>
-      <div class="archive-grid">${dates.map(card).join("")}</div>
-    </section>`,
-    )
-    .join("")}
+    <p class="old-hint">Swipe or drag the posters, use the arrow keys, or tap one to open its prize table, image and PDF.</p>
+  </section>`
+      : ""
+  }
+
+  <section class="section-tight" id="old-results-by-date">
+    <div class="section-head">
+      <div><span class="eyebrow">By date</span><h2>Old results by date</h2></div>
+      <p>Newest first. Filter by draw time or jump straight to a date — every row opens the full result, not just the first prize.</p>
+    </div>
+    <div class="archive-toolbar" data-archive-toolbar>
+      <div class="segmented" role="group" aria-label="Filter by draw time">
+        <button type="button" class="active" data-filter="all">All draws</button>
+        ${SLOTS.map((s) => `<button type="button" data-filter="${s}">${SLOT[s].label}</button>`).join("")}
+      </div>
+      <div class="date-jump">
+        <label class="sr-only" for="date-jump">Jump to an old result date</label>
+        <input id="date-jump" type="date" min="${ARCHIVE_DATES[ARCHIVE_DATES.length - 1]}" max="${ARCHIVE_DATES[0]}" data-date-jump>
+        <button class="btn btn-ghost btn-small" type="button" data-date-go>Go</button>
+      </div>
+    </div>
+    <p class="checker-note" style="margin-top:10px">The list covers the last 30 days. Older dates are removed automatically; use the official gazette for anything outside the window.</p>
+    ${[...groups.entries()]
+      .map(
+        ([month, dates]) => `<section class="archive-month" data-archive-month>
+        <h3>${esc(month)}</h3>
+        <div class="archive-grid">${dates.map(card).join("")}</div>
+      </section>`,
+      )
+      .join("")}
+  </section>
+
+  <section class="section-tight">
+    <div class="section-head">
+      <div><span class="eyebrow">By draw time</span><h2>Old 1 PM, 6 PM and 8 PM results</h2></div>
+      <p>Each draw has its own name, series and prize table. Pick the time printed on your ticket.</p>
+    </div>
+    <div class="old-slot-grid">${SLOTS.map(slotCard).join("")}</div>
+  </section>
+
+  <section class="section-tight">
+    <div class="old-copy-grid">
+      <div class="prose">
+        <h2>How to check an old Lottery Sambad result</h2>
+        <p>An old result is any draw that has already been published and dated. This page keeps a rolling 30-day window, so the list changes every night at midnight IST: a new date appears at the top and the oldest date leaves. Each date holds up to three draws — the Nagaland 1 PM, Sikkim 6 PM and Nagaland 8 PM.</p>
+        <ol>
+          <li><strong>Find the date.</strong> Use the date jump, the month headings or the draw-time filter. Every date card shows how many of the three draws were published.</li>
+          <li><strong>Match the draw time.</strong> Open the 1 PM, 6 PM or 8 PM result printed on your ticket. A number from one slot never applies to another.</li>
+          <li><strong>Check every tier.</strong> The first prize needs the correct series and all five digits. The 2nd prize uses five digits; the 3rd, 4th and 5th prizes use the last four digits. The <a href="/checker/">ticket checker</a> does all five tiers at once.</li>
+          <li><strong>Save the proof.</strong> Download the poster image or PDF, then confirm the series and first prize in the official gazette linked from the result page.</li>
+        </ol>
+
+        <h2>Old result images and PDFs</h2>
+        <p>Every old result on this site has a poster generated from the same data as the table: draw name, date, draw number, series, first prize and the complete 2nd–5th prize lists. The PNG is useful for sharing, the PDF is laid out for printing, and the HTML page stays readable on a phone and with a screen reader. Each date also has a combined PDF with all three draws.</p>
+        <p>Posters are our own design in the dark-and-gold Lottery Sambad style. They are not copied from another result site, and every image carries the draw date so a forwarded card can be traced back to the correct day.</p>
+
+        <h2>Old numbers are a record, not a prediction</h2>
+        <p>Old results help you check a ticket found in a drawer, confirm a claim, or compare the three slots on a date you missed. They cannot predict the next draw. Every draw is independent, and no chart, pattern or “leaked” list changes the odds. This page publishes dated numbers and sources, not tips.</p>
+
+        <h2>Looking for today or yesterday instead?</h2>
+        <p>Today's live board is on the <a href="/">homepage</a>, with the <a href="/1pm/">1 PM</a>, <a href="/6pm/">6 PM</a> and <a href="/8pm/">8 PM</a> hubs updating through the day. The most recent complete day is on the <a href="/yesterday/">yesterday page</a>, and the <a href="/daily/">daily update</a> collects each date as it happens. If a result is missing from the 30-day window, the official state gazette is the only safe source.</p>
+      </div>
+      <aside class="side-stack">
+        <div class="side-card">
+          <h3>${icon("search")} Quick links</h3>
+          <div class="old-links">
+            <a href="/">Today's result ${icon("arrow")}</a>
+            <a href="/yesterday/">Yesterday's result ${icon("arrow")}</a>
+            <a href="/1pm/">Old 1 PM results ${icon("arrow")}</a>
+            <a href="/6pm/">Old 6 PM results ${icon("arrow")}</a>
+            <a href="/8pm/">Old 8 PM results ${icon("arrow")}</a>
+            <a href="/daily/">Daily update ${icon("arrow")}</a>
+            <a href="/statistics/">Number statistics ${icon("arrow")}</a>
+            <a href="/blog/lottery-sambad-old-results-archive/">Old results guide ${icon("arrow")}</a>
+            <a href="/about/#methodology">How we verify results ${icon("arrow")}</a>
+          </div>
+        </div>
+        ${
+          latestOld
+            ? `<div class="side-card old-side-latest">
+          <h3>${icon("image")} Latest old result</h3>
+          <a class="old-side-poster" href="${latestOld.href}"><img src="${latestOld.a.thumb}" width="540" height="810" loading="lazy" alt="${attr(`Old Lottery Sambad ${SLOT[latestOld.slot].label} result ${shortDate(latestOld.date)} poster`)}"></a>
+          <p class="checker-note" style="margin:10px 0 0">${esc(SLOT[latestOld.slot].label)} · ${shortDate(latestOld.date)}<br><b>${esc(latestOld.draw.series)} ${esc(latestOld.draw.first)}</b> · ${esc(displayName(latestOld.draw))}</p>
+          <a class="btn btn-ghost btn-small btn-block" style="margin-top:12px" href="${latestOld.href}">Open this result</a>
+        </div>`
+            : ""
+        }
+        <div class="side-card">
+          <h3>${icon("shield")} Before you claim</h3>
+          <p class="checker-note" style="margin:0 0 10px">Claims normally close 30 days after the draw. Keep the original ticket and never pay an agent a release fee.</p>
+          <a class="btn btn-ghost btn-small btn-block" href="/blog/how-to-claim-lottery-sambad-prize/">Claim walkthrough</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="section-head">
+      <div><span class="eyebrow">Questions</span><h2>Old result FAQ</h2></div>
+      <p>Dates, downloads and the limits of the old result window.</p>
+    </div>
+    ${faqList(faqs)}
+  </section>
+
   <div class="section-tight">
-    <div class="notice">${icon("info")}<span>Looking for today’s result? <a href="/">Open the live homepage</a>. Need to check a ticket? The <a href="/checker/">ticket checker</a> covers every date in this archive.</span></div>
+    <div class="notice">${icon("info")}<span>Need today's numbers? <a href="/">Open the live board</a>. Need to check a ticket against an old draw? The <a href="/checker/">ticket checker</a> covers every date on this page.</span></div>
   </div>
 </div>`;
 
   return layout({
-    title: "Lottery Sambad Old Results — 30-Day Archive (1 PM, 6 PM, 8 PM)",
+    title: "Lottery Sambad Old Result — Previous Draws with Images & PDF",
     description:
-      "Browse Lottery Sambad old results for the last 30 days. Every date includes the 1 PM, 6 PM and 8 PM draws with full numbers, result images and PDF downloads.",
+      "See old Lottery Sambad results for the last 30 days with result poster images, full prize tables and PDF downloads. Browse 1 PM, 6 PM and 8 PM previous draws by date.",
+    ogImage: latestOld ? (hasFile(latestOld.a.og) ? latestOld.a.og : latestOld.a.png) : "/assets/og/default.png",
+    keywords: [
+      "lottery sambad old result",
+      "old lottery sambad result",
+      "lottery sambad previous result",
+      "dear lottery old result",
+      "lottery sambad old result image",
+      "lottery sambad old result pdf",
+      "lottery sambad 1 pm old result",
+      "lottery sambad 6 pm old result",
+      "lottery sambad 8 pm old result",
+    ],
     path: "/results/",
     body,
+    scripts: `<script type="module" src="/assets/old-results.js?v=${OLD_VER}"></script>`,
     jsonLd: [
       {
         "@type": "CollectionPage",
         "@id": SITE + "/results/#page",
-        name: "Lottery Sambad old results — 30-day archive",
+        name: "Lottery Sambad old result — previous draws",
+        description:
+          "A rolling 30-day window of old Lottery Sambad results with poster images, prize tables and PDF downloads.",
         url: SITE + "/results/",
         isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE + "/" },
         mainEntity: {
@@ -988,16 +1203,25 @@ ${pageHero({
           itemListElement: ARCHIVE_DATES.map((date, i) => ({
             "@type": "ListItem",
             position: i + 1,
-            name: `Lottery Sambad results ${shortDate(date)}`,
+            name: `Lottery Sambad old result ${shortDate(date)}`,
             url: canonical(`/results/${date}/`),
           })),
         },
       },
       {
+        "@type": "FAQPage",
+        "@id": SITE + "/results/#faq",
+        mainEntity: faqs.map(([q, a]) => ({
+          "@type": "Question",
+          name: plain(q),
+          acceptedAnswer: { "@type": "Answer", text: plain(a) },
+        })),
+      },
+      {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
-          { "@type": "ListItem", position: 2, name: "30-day archive", item: SITE + "/results/" },
+          { "@type": "ListItem", position: 2, name: "Old result", item: SITE + "/results/" },
         ],
       },
     ],
@@ -1015,7 +1239,7 @@ ${pageHero({
   eyebrow: "Free · No signup · Last 30 days",
   title: "Lottery Sambad ticket checker",
   lede: "Enter your ticket number and choose the draw. The checker compares all five prize tiers, adds up every match, and tells you exactly which prize you won — in your browser, without uploading your ticket.",
-  meta: `<span>${icon("lock")} Runs locally</span><span>${icon("clock")} Instant result</span><span>${icon("calendar")} 30-day archive</span>`,
+  meta: `<span>${icon("lock")} Runs locally</span><span>${icon("clock")} Instant result</span><span>${icon("calendar")} 30 days of old results</span>`,
 })}
 <div class="wrap">
   <div class="checker-page">
@@ -1241,7 +1465,7 @@ ${pageHero({
     <div class="prose">
       <h2>1. Match the draw date and time</h2>
       <p>Every Lottery Sambad ticket belongs to one draw: <strong>1 PM Nagaland</strong>, <strong>6 PM Sikkim</strong> or <strong>8 PM Nagaland</strong>. Start with the date and time printed on the ticket. A 6 PM number cannot win a 1 PM prize, even if the digits are identical.</p>
-      <p>Open the <a href="/results/">30-day archive</a>, choose the date, then open the correct draw. Each result page shows the draw number, series, first prize and the complete 2nd–5th prize tables.</p>
+      <p>Open the <a href="/results/">old result page</a>, choose the date, then open the correct draw. Each result page shows the draw number, series, first prize and the complete 2nd–5th prize tables.</p>
 
       <h2>2. Read the prize tiers correctly</h2>
       <p>The number of matching digits decides the tier. The position of the digits on your ticket does not matter — only the digits themselves.</p>
@@ -1295,7 +1519,7 @@ ${pageHero({
     <aside class="side-stack">
       <div class="side-card">
         <h3>${icon("ticket")} Quick check</h3>
-        <p class="checker-note" style="margin:0 0 12px">The checker covers every draw in the 30-day archive and runs entirely in your browser.</p>
+        <p class="checker-note" style="margin:0 0 12px">The checker covers every draw on the old result page and runs entirely in your browser.</p>
         <a class="btn btn-primary btn-small btn-block" href="/checker/">Open ticket checker</a>
       </div>
       <div class="side-card">
@@ -1879,10 +2103,10 @@ export function notFoundPage() {
   <div class="wrap" style="text-align:center;padding:80px 0 40px">
     <span class="eyebrow">404</span>
     <h1 style="margin-left:auto;margin-right:auto">This result slipped off the page.</h1>
-    <p style="margin-left:auto;margin-right:auto">The date may be outside the 30-day archive, or the link may be mistyped. Try today’s results, the archive, or the ticket checker.</p>
+    <p style="margin-left:auto;margin-right:auto">The date may be outside the old result window, or the link may be mistyped. Try today’s results, the old result page, or the ticket checker.</p>
     <div class="hero-actions" style="justify-content:center">
       <a class="btn btn-primary" href="/">Today’s results ${icon("arrow")}</a>
-      <a class="btn btn-ghost" href="/results/">30-day archive</a>
+      <a class="btn btn-ghost" href="/results/">Old results</a>
       <a class="btn btn-ghost" href="/checker/">Ticket checker</a>
     </div>
   </div>
@@ -1891,7 +2115,7 @@ export function notFoundPage() {
 
   return layout({
     title: "Page not found — LOTTERYSAMBAD.HELP",
-    description: "This page could not be found. Browse today’s Lottery Sambad results or the 30-day archive.",
+    description: "This page could not be found. Browse today’s Lottery Sambad results or the old result page.",
     path: "/404.html",
     body,
     noindex: true,

@@ -24,8 +24,6 @@ import {
   TARGET_DATE,
   YESTERDAY_DATE,
   ARCHIVE_DATES,
-  VERIFIED_TOTAL,
-  DRAW_TOTAL,
   esc,
   displayName,
   shortName,
@@ -165,7 +163,7 @@ export function dailyIndexPage() {
     ],
     [
       "Are the daily pages archived?",
-      `The last ${DAILY_LIMIT} days stay listed here, and every date remains in the 30-day archive at /results/ with its full prize tables, images and PDFs.`,
+      `The last ${DAILY_LIMIT} days stay listed here, and every date remains on the old result page at /results/ with its full prize tables, images and PDFs.`,
     ],
   ];
 
@@ -182,11 +180,11 @@ ${breadcrumb([["/", "Home"], [path, "Daily update"]])}
     <div class="meta-row">
       <span>${icon("calendar")} ${esc(prettyDate(TARGET_DATE))}</span>
       <span>${icon("clock")} Rebuilt after every draw</span>
-      <span>${icon("shield")} ${VERIFIED_TOTAL} of ${DRAW_TOTAL} draws gazette-verified</span>
+      <span>${icon("image")} Image + PDF for every draw</span>
     </div>
     <div class="hero-actions" style="margin-top:18px">
       <a class="btn btn-primary" href="${todayHref}">${icon("book")} ${todayLabel}</a>
-      <a class="btn btn-ghost" href="/results/">${icon("calendar")} 30-day archive</a>
+      <a class="btn btn-ghost" href="/results/">${icon("calendar")} Old results</a>
     </div>
   </div>
 </section>
@@ -420,7 +418,6 @@ ${breadcrumb([["/", "Home"], ["/daily/", "Daily update"], [path, shortDate(date)
     <div class="meta-row">
       <span>${icon("calendar")} ${esc(record.dateLabel)}</span>
       <span>${icon("clock")} ${draws.length} of 3 draws published</span>
-      <span>${icon("shield")} ${verified} gazette-verified</span>
       ${record.generatedAt ? `<span>${icon("refresh")} Data ${esc(timeLabel(record.generatedAt))}</span>` : ""}
     </div>
     <div class="hero-actions" style="margin-top:18px">

@@ -8,6 +8,11 @@ on:
     - cron: "*/5 7,12,14 * * *"    # 12:30-13:25, 17:30-18:25, 19:30-20:25 IST
     - cron: "*/15 8,13,15 * * *"   # 13:30-14:10, 18:30-19:10, 20:30-21:10 IST
     - cron: "35 18 * * *"          # 00:05 IST - flip every page to the new date
+    # Scheduled events can start late or be dropped under load. These extra
+    # rollover slots mean a delayed midnight run is not the only chance to
+    # rebuild; runs with no data change skip the build in seconds.
+    - cron: "5,35 19 * * *"        # 00:35 and 01:05 IST
+    - cron: "15 20 * * *"          # 01:45 IST last rollover safety net
     - cron: "30 23 * * *"          # 05:00 IST - morning rebuild before the 1 PM draw
   workflow_dispatch:
     inputs:

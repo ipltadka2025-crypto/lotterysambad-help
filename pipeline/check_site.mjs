@@ -141,23 +141,106 @@ for (const rel of relFiles.filter((file) => file.endsWith(".json"))) {
 }
 
 // sitemap targets
-if (fileSet.has("sitemap.xml")) {
-  const xml = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
-  for (const match of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+const SITE_ORIGIN = "https://lotterysambad.help";
+
+function validIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function readSitemap(rel, root) {
+  if (!fileSet.has(rel)) {
+    errors.push(`${rel}: missing`);
+    return null;
+  }
+  const xml = fs.readFileSync(path.join(DIST, rel), "utf8");
+  if (!xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) {
+    errors.push(`${rel}: missing XML declaration or wrong encoding`);
+  }
+  if (!new RegExp(`<${root}\\b`).test(xml)) {
+    errors.push(`${rel}: expected <${root}> root element`);
+  }
+  return xml;
+}
+
+const sitemapXml = readSitemap("sitemap.xml", "urlset");
+if (sitemapXml) {
+  if (!sitemapXml.includes('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"')) {
+    errors.push("sitemap.xml: missing sitemap namespace");
+  }
+  if (!sitemapXml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"')) {
+    errors.push("sitemap.xml: missing image namespace");
+  }
+
+  const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  if (!locs.length) errors.push("sitemap.xml: no page URLs");
+  if (locs.length > 50000) errors.push(`sitemap.xml: ${locs.length} URLs (limit is 50,000)`);
+  if (new Set(locs).size !== locs.length) errors.push("sitemap.xml: duplicate <loc> URLs");
+
+  for (const lastmod of sitemapXml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) {
+    if (!validIsoDate(lastmod[1])) errors.push(`sitemap.xml: invalid lastmod ${lastmod[1]}`);
+  }
+
+  for (const loc of locs) {
     let url;
     try {
-      url = new URL(match[1]);
+      url = new URL(loc);
     } catch {
-      errors.push(`sitemap.xml: invalid URL ${match[1]}`);
+      errors.push(`sitemap.xml: invalid URL ${loc}`);
       continue;
     }
-    if (url.origin !== "https://lotterysambad.help") {
+    if (url.origin !== SITE_ORIGIN) {
       errors.push(`sitemap.xml: unexpected origin ${url.origin}`);
       continue;
     }
     const target = targetFile("index.html", url.pathname);
     if (!fileSet.has(target)) errors.push(`sitemap.xml: missing page ${target}`);
   }
+
+  const images = [...sitemapXml.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map((match) => match[1]);
+  for (const image of images) {
+    let url;
+    try {
+      url = new URL(image);
+    } catch {
+      errors.push(`sitemap.xml: invalid image URL ${image}`);
+      continue;
+    }
+    if (url.origin !== SITE_ORIGIN) {
+      errors.push(`sitemap.xml: unexpected image origin ${url.origin}`);
+      continue;
+    }
+    const target = targetFile("index.html", url.pathname);
+    if (!fileSet.has(target)) errors.push(`sitemap.xml: missing image ${target}`);
+  }
+
+  notes.push(`sitemap: ${locs.length} pages, ${images.length} images`);
+}
+
+const sitemapIndexXml = readSitemap("sitemap_index.xml", "sitemapindex");
+if (sitemapIndexXml) {
+  const locs = [...sitemapIndexXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  if (locs.length !== 1 || locs[0] !== `${SITE_ORIGIN}/sitemap.xml`) {
+    errors.push(`sitemap_index.xml: expected exactly ${SITE_ORIGIN}/sitemap.xml`);
+  }
+  for (const lastmod of sitemapIndexXml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) {
+    if (!validIsoDate(lastmod[1])) errors.push(`sitemap_index.xml: invalid lastmod ${lastmod[1]}`);
+  }
+}
+
+if (fileSet.has("robots.txt")) {
+  const robots = fs.readFileSync(path.join(DIST, "robots.txt"), "utf8");
+  if (!/^Allow:\s*\/\s*$/m.test(robots)) errors.push("robots.txt: missing Allow: /");
+  if (!robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`)) {
+    errors.push("robots.txt: missing Sitemap line");
+  }
+  if (/^Disallow:\s*\/sitemap/m.test(robots)) errors.push("robots.txt: sitemap is disallowed");
 }
 
 // manifest targets

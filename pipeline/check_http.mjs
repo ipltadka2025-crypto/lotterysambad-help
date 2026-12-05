@@ -32,7 +32,7 @@ const pages = files
   .sort();
 
 const assets = files.filter((f) => /\.(png|webp|pdf|jpg|jpeg|svg|woff2)$/i.test(f));
-const feeds = ["/data/latest.json", "/data/index.json", "/data/stats.json", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/feed.xml", "/404.html"];
+const feeds = ["/data/latest.json", "/data/index.json", "/data/stats.json", "/sitemap.xml", "/sitemap_index.xml", "/robots.txt", "/manifest.webmanifest", "/feed.xml", "/404.html"];
 
 const errors = [];
 let checked = 0;
@@ -65,8 +65,22 @@ async function check(url, expectType, kind) {
     errors.push(`${url}: content-type ${type || "(none)"} (wanted ${expectType})`);
   }
   const buf = Buffer.from(await res.arrayBuffer());
-  if (!buf.length) errors.push(`${url}: empty body`);
-  else if (kind && !sigOk(buf, kind)) errors.push(`${url}: bad ${kind} signature`);
+  if (!buf.length) {
+    errors.push(`${url}: empty body`);
+    return;
+  }
+  if (kind && !sigOk(buf, kind)) errors.push(`${url}: bad ${kind} signature`);
+
+  const body = buf.toString("utf8");
+  if (kind === "xml") {
+    if (!body.trimStart().startsWith("<?xml")) errors.push(`${url}: body is not XML`);
+    if (url.includes("sitemap") && !/<(?:urlset|sitemapindex)\b/.test(body)) {
+      errors.push(`${url}: missing sitemap root element`);
+    }
+  }
+  if (url === "/robots.txt" && !/^Sitemap:\s+https:\/\/lotterysambad\.help\/sitemap\.xml\s*$/m.test(body)) {
+    errors.push(`${url}: missing canonical Sitemap line`);
+  }
 }
 
 for (const url of pages) await check(url, "text/html", null);

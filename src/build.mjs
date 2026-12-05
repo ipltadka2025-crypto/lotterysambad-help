@@ -475,6 +475,17 @@ writeFile(
 /data/*
   Cache-Control: public, max-age=60, must-revalidate
 
+/sitemap.xml
+  Cache-Control: public, max-age=3600, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/sitemap_index.xml
+  Cache-Control: public, max-age=3600, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/robots.txt
+  Cache-Control: public, max-age=3600, must-revalidate
+
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff
@@ -491,8 +502,21 @@ writeFile(
 `,
 );
 
-writeFile("_redirects", `# LOTTERYSAMBAD.HELP — static routes are generated; no redirects required.
-`);
+// Cloudflare Pages uses this file instead of .htaccess. Keep the sitemap
+// aliases in sync with the Apache rules below so both deploy targets answer
+// the URLs people actually paste into Search Console.
+writeFile(
+  "_redirects",
+  `# LOTTERYSAMBAD.HELP — sitemap aliases for Cloudflare Pages.
+
+/sitemap /sitemap.xml 301
+/sitemap.xml/ /sitemap.xml 301
+/sitemap_index.xml/ /sitemap_index.xml 301
+/sitemap-index.xml /sitemap.xml 301
+/sitemap-index.xml/ /sitemap.xml 301
+/wp-sitemap.xml /sitemap.xml 301
+`,
+);
 
 writeFile(
   ".htaccess",
@@ -517,9 +541,14 @@ AddDefaultCharset UTF-8
   RewriteRule ^ https://lotterysambad.help%{REQUEST_URI} [L,R=301]
 
   # Sitemap aliases. WordPress-style paths are the usual thing people paste
-  # into Search Console; send every dead variant to the one real sitemap.
+  # into Search Console; send every dead variant to the canonical file so a
+  # stray slash cannot produce the "Sitemap could not be read" error.
   RewriteRule ^wp-sitemap\.xml$ /sitemap.xml [L,R=301]
   RewriteRule ^sitemap\.xml/$ /sitemap.xml [L,R=301]
+  RewriteRule ^sitemap\.xml\.gz$ /sitemap.xml [L,R=301]
+  RewriteRule ^sitemap_index\.xml/$ /sitemap_index.xml [L,R=301]
+  RewriteRule ^sitemap-index\.xml$ /sitemap.xml [L,R=301]
+  RewriteRule ^sitemap-index\.xml/$ /sitemap.xml [L,R=301]
   RewriteRule ^sitemap$ /sitemap.xml [L,R=301]
 
   # http -> https on the canonical domain.

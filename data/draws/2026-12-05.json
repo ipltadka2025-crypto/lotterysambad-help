@@ -336,12 +336,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-05T18:17:20+05:30"
-      }
+        "ok": true,
+        "series": "89D",
+        "seriesMatch": true,
+        "first": "87261",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 108,
+        "fourTotal": 120,
+        "fourRatio": 0.9,
+        "ocrItems": 83,
+        "checkedAt": "2026-12-06T05:57:26+05:30",
+        "pdfBytes": 914389
+      },
+      "verifiedAt": "2026-12-06T05:57:26+05:30"
     },
     "8pm": {
       "slot": "8pm",

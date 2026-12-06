@@ -336,7 +336,7 @@ export function dailyPage(date) {
     const draw = record.slots?.[slot];
     const stamp = slot === "1pm" ? "1:00 PM" : slot === "6pm" ? "6:00 PM" : "8:00 PM";
     if (!draw) {
-      return `<article class="daily-block awaited" style="${slotStyle(slot)}">
+      return `<article class="daily-block awaited" style="${slotStyle(slot)}" data-live-pending="${slot}" data-live-daily="${slot}">
         <header><span class="daily-stamp">${stamp} IST</span><span class="slot-pill">${meta.label}</span><span class="status awaiting"><span class="dot"></span>Awaited</span></header>
         <h2>${meta.state} ${meta.label} draw — result not published yet</h2>
         <p>The draw closes at ${meta.time} IST and the official result usually appears between ${meta.result} IST. This page is rebuilt within minutes of the feed updating, so there is nothing else to refresh in the meantime.</p>
@@ -417,7 +417,7 @@ ${breadcrumb([["/", "Home"], ["/daily/", "Daily update"], [path, shortDate(date)
     <p>${note}</p>
     <div class="meta-row">
       <span>${icon("calendar")} ${esc(record.dateLabel)}</span>
-      <span>${icon("clock")} ${draws.length} of 3 draws published</span>
+      <span>${icon("clock")} <span data-live-count>${draws.length}</span> of 3 draws published</span>
       ${record.generatedAt ? `<span>${icon("refresh")} Data ${esc(timeLabel(record.generatedAt))}</span>` : ""}
     </div>
     <div class="hero-actions" style="margin-top:18px">
@@ -446,8 +446,8 @@ ${breadcrumb([["/", "Home"], ["/daily/", "Daily update"], [path, shortDate(date)
       ${resultBlock("8pm")}
       <article class="daily-block wrap-up">
         <header><span class="daily-stamp">8:45 PM IST</span><span class="slot-pill">Wrap</span></header>
-        <h2>Full-day wrap — ${draws.length === 3 ? "all three draws published" : `${draws.length} of 3 published`}</h2>
-        <p>${draws.length === 3 ? `All three draws for ${esc(record.dateLabel)} are now published. ${firstPrizeEndings}.` : `The day is not complete yet. Published so far: ${draws.length ? draws.map((s) => `${SLOT[s].label} ${record.slots[s].series} ${record.slots[s].first}`).join(", ") : "none"}. Still awaited: ${pending.map((s) => SLOT[s].label).join(" and ") || "none"}.`}</p>
+        <h2 data-live-wrap>Full-day wrap — ${draws.length === 3 ? "all three draws published" : `${draws.length} of 3 published`}</h2>
+        <p data-live-wrap-body>${draws.length === 3 ? `All three draws for ${esc(record.dateLabel)} are now published. ${firstPrizeEndings}.` : `The day is not complete yet. Published so far: ${draws.length ? draws.map((s) => `${SLOT[s].label} ${record.slots[s].series} ${record.slots[s].first}`).join(", ") : "none"}. Still awaited: ${pending.map((s) => SLOT[s].label).join(" and ") || "none"}.`}</p>
         <p>Across the ${draws.length} published draw${draws.length === 1 ? "" : "s"}, this site recorded ${countPrizeNumbers(record)} prize numbers in the 2nd–5th tiers. ${verified === draws.length && draws.length ? "Every draw passed the gazette cross-check." : verified ? `${verified} passed the gazette cross-check; the rest are still marked pending.` : "Gazette verification is pending for the published draws."}</p>
         <p>Tomorrow is ${esc(nextWeekday)}, ${esc(prettyDate(nextDate))}. The first result is the 1 PM Nagaland draw at 1:00 PM IST.</p>
       </article>
@@ -480,7 +480,7 @@ ${breadcrumb([["/", "Home"], ["/daily/", "Daily update"], [path, shortDate(date)
               const inner = `<span style="width:46px;color:var(--${s}-ink)">${SLOT[s].label}</span>${d ? `<span class="mono">${esc(d.series)} ${esc(d.first)}</span><b>${d.verified ? "✓" : "…"}</b>` : `<span>Awaited</span><b>—</b>`}`;
               return d
                 ? `<a class="history-row" href="/result/${date}/${s}/">${inner}</a>`
-                : `<span class="history-row" aria-disabled="true">${inner}</span>`;
+                : `<span class="history-row" aria-disabled="true" data-live-daily-row="${s}">${inner}</span>`;
             }).join("")}
           </div>
           <a class="btn btn-ghost btn-small btn-block" href="/results/${date}/" style="margin-top:12px">Date page</a>

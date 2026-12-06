@@ -1,0 +1,17 @@
+name = "lotterysambad-refresh"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+GITHUB_REPO = "ipltadka2025-crypto/lotterysambad-help"
+WORKFLOW_FILE = "refresh.yml"
+SITE_ORIGIN = "https://lotterysambad.help"
+
+# The GitHub token is a Worker secret, not a var:
+#   npx wrangler secret put GITHUB_TOKEN --config worker/refresh-dispatcher/wrangler.toml
+# The deploy-worker workflow does this automatically from the
+# REFRESH_DISPATCH_TOKEN repository secret.

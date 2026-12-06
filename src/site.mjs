@@ -25,6 +25,7 @@ function staticVer(file) {
 }
 const CSS_VER = staticVer("site.css");
 const JS_VER = staticVer("site.js");
+const LIVE_VER = staticVer("live.js");
 const OLD_VER = staticVer("old-results.js");
 
 const SITE = "https://lotterysambad.help";
@@ -303,6 +304,7 @@ const TODAY_RECORD = RECORDS.get(TODAY) || LATEST_RECORD;
  */
 const TARGET_DATE = istDateString();
 const TARGET_RECORD = RECORDS.get(TARGET_DATE) || null;
+const TARGET_SLOTS = TARGET_RECORD ? SLOTS.filter((s) => TARGET_RECORD.slots?.[s]) : [];
 const YESTERDAY_DATE = shiftIsoDate(TARGET_DATE, -1);
 const ARCHIVE_DATES = DATES.slice(0, 30);
 const LAST7 = DATES.slice(0, 7);
@@ -679,7 +681,7 @@ ${preloads}
 ${lang === "en" ? `<link rel="alternate" hreflang="en-IN" href="${url}"><link rel="alternate" hreflang="bn-IN" href="${SITE}/bn/"><link rel="alternate" hreflang="x-default" href="${SITE}/">` : `<link rel="alternate" hreflang="bn-IN" href="${url}"><link rel="alternate" hreflang="en-IN" href="${SITE}/"><link rel="alternate" hreflang="x-default" href="${SITE}/">`}
 ${schema}
 </head>
-<body class="${lang === "bn" ? "lang-bn" : ""}">
+<body class="${lang === "bn" ? "lang-bn" : ""}" data-result-date="${TARGET_DATE}" data-result-slots="${TARGET_SLOTS.join(",")}">
 <a class="skip-link" href="#main">${lang === "bn" ? "মূল কনটেন্টে যান" : "Skip to content"}</a>
 ${header(lang, active)}
 <main id="main">${body}</main>
@@ -687,6 +689,7 @@ ${footer(lang)}
 ${bottomNav(lang, pagePath)}
 ${scripts}
 <script src="/assets/site.js?v=${JS_VER}" defer></script>
+<script src="/assets/live.js?v=${LIVE_VER}" defer></script>
 </body>
 </html>`;
 }
@@ -717,7 +720,7 @@ function tickerSlot(date, slot) {
       <span class="t-meta" data-live-meta="${slot}">${esc(shortName(draw))} · ${draw.verified ? "verified" : "published"}</span>
     </a>`;
   }
-  return `<a class="ticker-slot pending" style="${slotStyle(slot)}" href="/results/${date}/#${slot}" data-live-slot="${slot}">
+  return `<a class="ticker-slot pending" style="${slotStyle(slot)}" href="/results/${date}/#${slot}" data-live-slot="${slot}" data-live-pending="${slot}">
     <span class="t-label"><span class="live-dot gold"></span>${meta.label} · ${meta.state}</span>
     <span class="t-number" data-live-number="${slot}">Awaited</span>
     <span class="t-meta" data-live-meta="${slot}">Draw at ${meta.time} IST</span>

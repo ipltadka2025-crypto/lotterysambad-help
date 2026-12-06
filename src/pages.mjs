@@ -91,7 +91,7 @@ function stickySlots(date, activeSlot) {
     ${SLOTS.map((s) => {
       const has = RECORDS.get(date)?.slots?.[s];
       const href = has ? `/result/${date}/${s}/` : `/results/${date}/#${s}`;
-      return `<a href="${href}"${s === activeSlot ? ' class="active"' : ""}${has ? "" : ' aria-disabled="true"'}>
+      return `<a href="${href}"${s === activeSlot ? ' class="active"' : ""}${has ? "" : ` aria-disabled="true" data-live-sticky="${s}"`}>
         <span class="dot" style="${slotStyle(s)}"></span>${SLOT[s].label}<span class="slot-state">· ${SLOT[s].state}</span>
       </a>`;
     }).join("")}
@@ -194,7 +194,7 @@ export function homePage() {
       : "";
 
     if (!draw) {
-      return `<article class="board-card is-waiting" style="${slotStyle(slot)}" id="board-${slot}">
+      return `<article class="board-card is-waiting" style="${slotStyle(slot)}" id="board-${slot}" data-live-pending="${slot}">
       <header class="board-top">
         <span class="slot-pill">${meta.label}</span>
         <span class="board-state">${meta.state}</span>
@@ -244,13 +244,13 @@ export function homePage() {
       .map((d) => {
         const rec = RECORDS.get(d);
         const count = rec?.slotCount || 0;
-        const dots = SLOTS.map((s) => `<i class="${rec?.slots?.[s] ? "on" : ""} s${s.replace("pm", "")}"></i>`).join("");
+        const dots = SLOTS.map((s) => `<i class="${rec?.slots?.[s] ? "on" : ""} s${s.replace("pm", "")}"${d === date ? ` data-live-dot="${s}"` : ""}></i>`).join("");
         const month = new Date(`${d}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "short" });
         return `<a class="strip-date${d === date ? " today" : ""}" href="/results/${d}/">
         <span class="sd-day">${d.slice(8, 10)}</span>
         <span class="sd-month">${month}</span>
         <span class="sd-dots" aria-hidden="true">${dots}</span>
-        <span class="sd-count">${count}/3</span>
+        <span class="sd-count">${d === date ? `<span data-live-count>${count}</span>` : count}/3</span>
       </a>`;
       })
       .join("")}
@@ -319,8 +319,8 @@ export function homePage() {
       <div class="prose">
         <span class="eyebrow">Updated ${esc(index.generatedAtLabel || `${timeLabel(index.generatedAt)} IST`)}</span>
         <h2>Lottery Sambad result ${esc(record.dateLabel)}: the full picture</h2>
-        <p>Every Lottery Sambad day carries three separate draws, and they do not share numbers. On ${esc(record.weekday)}, ${esc(record.dateLabel)}, the published results are ${publishedLine}. Each draw has its own series letter, its own five-digit first prize, ten second-prize numbers and a full 2nd–5th prize table. Treat them as three different lotteries that happen to run on the same day.</p>
-        <p>${nextDrawText} Results usually appear 15–45 minutes after a draw closes, and the board above refreshes automatically, so there is no need to reload this page repeatedly or chase screenshots on social media. If you only need one number, the <a href="/checker/">free ticket checker</a> compares your five digits against all five prize tiers in a single step.</p>
+        <p>Every Lottery Sambad day carries three separate draws, and they do not share numbers. On ${esc(record.weekday)}, ${esc(record.dateLabel)}, the published results are <span data-live-published-line>${publishedLine}</span>. Each draw has its own series letter, its own five-digit first prize, ten second-prize numbers and a full 2nd–5th prize table. Treat them as three different lotteries that happen to run on the same day.</p>
+        <p><span data-live-next>${nextDrawText}</span> Results usually appear 15–45 minutes after a draw closes, and the board above refreshes automatically, so there is no need to reload this page repeatedly or chase screenshots on social media. If you only need one number, the <a href="/checker/">free ticket checker</a> compares your five digits against all five prize tiers in a single step.</p>
         <p>Verification matters more than speed. A result is marked <strong>gazette verified</strong> only after our OCR pass finds the series, the first-prize number and at least eight of the ten second-prize numbers in the official state PDF. Until then the draw is shown as <em>verification pending</em> — the numbers are still usable, but we do not put a verified badge on them. The <a href="/about/#methodology">methodology page</a> explains the exact thresholds, and every draw page links to the source gazette so you can confirm it yourself.</p>
         <p>If you do win, keep the original ticket safe and claim within 30 days at the official lottery office of the state printed on your ticket. No legitimate agent will ask for a fee before releasing a prize. The <a href="/blog/how-to-claim-lottery-sambad-prize/">prize claim walkthrough</a> lists the documents you actually need, and the <a href="/blog/lottery-sambad-result-time-table/">time table guide</a> covers holiday timings.</p>
       </div>
@@ -329,8 +329,8 @@ export function homePage() {
         <dl>
           <div><dt>Result date</dt><dd>${esc(prettyDate(date))}</dd></div>
           <div><dt>Weekday</dt><dd>${esc(record.weekday)}</dd></div>
-          <div><dt>Draws published</dt><dd>${todaySlots.length} of 3</dd></div>
-          <div><dt>Verification</dt><dd>${todaySlots.length === 0 ? "Awaiting first draw" : verifiedToday === todaySlots.length ? "Gazette-checked" : "Pending official gazette"}</dd></div>
+          <div><dt>Draws published</dt><dd><span data-live-count>${todaySlots.length}</span> of 3</dd></div>
+          <div><dt>Verification</dt><dd data-live-verification>${todaySlots.length === 0 ? "Awaiting first draw" : verifiedToday === todaySlots.length ? "Gazette-checked" : "Pending official gazette"}</dd></div>
           <div><dt>Archive depth</dt><dd>${ARCHIVE_DATES.length} dates · ${STATS.draws} draws</dd></div>
           <div><dt>Next draw</dt><dd>${pendingSlots.length ? `${SLOT[pendingSlots[0]].time} IST` : "Tomorrow · 1:00 PM IST"}</dd></div>
         </dl>
@@ -351,7 +351,7 @@ export function homePage() {
       <div class="board-title">
         <span class="board-eyebrow"><span class="live-dot gold"></span> Lottery Sambad · ${esc(record.weekday)}</span>
         <h1>Lottery Sambad result <em>${esc(record.dateLabel)}</em></h1>
-        <p class="board-sub">${todaySlots.length} of 3 draws published · updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</p>
+        <p class="board-sub"><span data-live-count>${todaySlots.length}</span> of 3 draws published · updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</p>
       </div>
       <div class="countdown board-countdown" data-countdown>
         <span class="live-dot gold"></span>
@@ -363,7 +363,7 @@ export function homePage() {
     <div class="board-meta-row">
       <div class="notice board-notice">
         ${icon("info")}
-        <span><b>${todaySlots.length} of 3 results published</b> for ${esc(record.dateLabel)}. Results usually appear 15–45 minutes after each draw and this board updates automatically.</span>
+        <span><b><span data-live-count>${todaySlots.length}</span> of 3 results published</b> for ${esc(record.dateLabel)}. Results usually appear 15–45 minutes after each draw and this board updates automatically.</span>
       </div>
       <div class="board-checker" aria-labelledby="board-checker-title">
         <span class="eyebrow muted">Ticket checker</span>
@@ -597,7 +597,7 @@ ${pageHero({
 })}
 <div class="wrap">
   ${SLOTS.map(
-    (s) => `<section class="draw-section" id="${s}" style="${slotStyle(s)}">
+    (s) => `<section class="draw-section" id="${s}" style="${slotStyle(s)}" data-live-pending="${s}" data-live-date-section="${s}">
       <div class="draw-head">
         <span class="slot-badge">${SLOT[s].label}</span>
         <div>
@@ -697,8 +697,8 @@ ${breadcrumb([["/", "Home"], ["/results/", "Old result"], [path, record.dateShor
 ${pageHero({
   eyebrow: `Lottery Sambad · ${record.weekday}`,
   title: `Lottery Sambad result — ${record.dateLabel}`,
-  lede: `All three draws for ${record.weekday}, ${record.dateLabel}. ${draws.length} of 3 results published. Open a draw for the full 2nd–5th prize tables, or download the combined daily PDF.`,
-  meta: `${draws.map((s) => statusBadge(record.slots[s])).join("")}<span>${icon("clock")} ${draws.length} of 3 draws published</span>`,
+  lede: `All three draws for ${record.weekday}, ${record.dateLabel}. <span data-live-count>${draws.length}</span> of 3 results published. Open a draw for the full 2nd–5th prize tables, or download the combined daily PDF.`,
+  meta: `${draws.map((s) => statusBadge(record.slots[s])).join("")}<span>${icon("clock")} <span data-live-count>${draws.length}</span> of 3 draws published</span>`,
   actions: `${hasFile(a.dailyPdf) ? `<a class="btn btn-primary" href="${a.dailyPdf}" download>${icon("layers")} Download all draws (PDF)</a>` : `<a class="btn btn-primary" href="${assetPaths(date, draws[0]).pdf}" download>${icon("pdf")} Download result PDF</a>`}<a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check a ticket</a>`,
 })}
 ${stickySlots(date, "")}
@@ -706,7 +706,7 @@ ${stickySlots(date, "")}
   ${draws.map((s) => drawDetail(date, s, record.slots[s])).join("")}
   ${SLOTS.filter((s) => !record.slots[s])
     .map(
-      (s) => `<section class="draw-section" id="${s}" style="${slotStyle(s)}">
+      (s) => `<section class="draw-section" id="${s}" style="${slotStyle(s)}" data-live-pending="${s}" data-live-date-section="${s}">
       <div class="draw-head"><span class="slot-badge">${SLOT[s].label}</span><div><h2>${SLOT[s].state} ${SLOT[s].label} draw</h2><p class="sub">${esc(record.dateLabel)} · ${esc(record.weekday)}</p></div>${statusBadge(null)}</div>
       <div class="empty-state" style="margin-top:22px">This result has not been published yet. The draw is held at ${SLOT[s].time} IST and the result usually appears within 15–45 minutes. Refresh this page or check the <a href="/checker/" style="color:var(--gold)">ticket checker</a>.</div>
     </section>`,
@@ -759,6 +759,104 @@ ${stickySlots(date, "")}
 /* ------------------------------------------------------------------ */
 /* result page                                                         */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Placeholder for today's result URL before the build has a draw for that
+ * slot. `/assets/live.js` swaps the mount for the full prize chart as soon as
+ * the official feed publishes the result, so shares and bookmarks to
+ * /result/<today>/<slot>/ never 404 while the rebuild is late. The next build
+ * overwrites this file with the normal, indexable result page.
+ */
+export function pendingResultPage(date, slot) {
+  if (date !== TARGET_DATE) return null;
+  if (RECORDS.get(date)?.slots?.[slot]) return null;
+  const meta = SLOT[slot];
+  const path = `/result/${date}/${slot}/`;
+  const dateLabel = prettyDate(date);
+  const title = `Lottery Sambad ${meta.label} Result ${shortDate(date)} — Live Updates`;
+  const description = `Lottery Sambad ${meta.label} result for ${dateLabel}. The draw is held at ${meta.time} IST; this page fills in the winning series and full prize chart as soon as the official result feed publishes it.`;
+
+  const body = `
+${breadcrumb([
+  ["/", "Home"],
+  ["/results/", "Old result"],
+  [`/results/${date}/`, shortDate(date)],
+  [path, `${meta.label} result`],
+])}
+${pageHero({
+  eyebrow: `${meta.state} State Lottery · ${meta.label} draw`,
+  title: `Lottery Sambad ${meta.label} result — ${dateLabel}`,
+  lede: `<span data-live-page-lede>The ${meta.label} draw is held at ${meta.time} IST and the result usually appears within 15–45 minutes. This page switches to the winning numbers automatically — no refresh or new link needed.</span>`,
+  meta: `<span class="status awaiting" data-live-page-status><span class="dot"></span>Awaiting publication</span><span>${icon("clock")} ${meta.time} IST</span><span>${icon("globe")} ${meta.state}</span><span>${icon("calendar")} ${weekdayOf(date)}</span>`,
+  actions: `<a class="btn btn-primary" href="/checker/">${icon("ticket")} Check a ticket</a><a class="btn btn-ghost" href="/results/${date}/">All draws on ${shortDate(date)}</a>`,
+})}
+<div class="wrap">
+  <div class="live-mount" data-live-pending-result="${slot}" style="${slotStyle(slot)}">
+    <div class="empty-state" style="margin-top:4px">
+      <b>Result awaited.</b> The ${meta.label} draw closes at ${meta.time} IST. The winning series and all five prize tiers appear here the moment the official feed publishes them; the result image and PDF follow with the next build.
+    </div>
+  </div>
+
+  <section class="section-tight">
+    <div class="two-col">
+      <div class="prose">
+        <h2>How the ${meta.label} result is published</h2>
+        <p>The ${meta.state} State Lottery draws five digits in a three-character series. Once the draw is signed off, the result list reaches the official feed — usually between ${meta.result} IST. This page checks that feed directly in your browser, so it can show the numbers before the full site rebuild finishes.</p>
+        <p>Social-media forwards are often mistyped in the first few minutes. The numbers shown here are read from the official feed and then cross-checked against the ${meta.state} gazette before the “verified” badge appears. If the two disagree, the gazette is final.</p>
+        <h2>How to check a ticket</h2>
+        <ol>
+          <li><strong>1st prize:</strong> all five digits and the exact series must match. The consolation prize is paid on the same five digits in every other series.</li>
+          <li><strong>2nd prize:</strong> all five digits, in any series.</li>
+          <li><strong>3rd, 4th and 5th prizes:</strong> the last four digits, in any series.</li>
+        </ol>
+        <p>Use the free <a href="/checker/">Lottery Sambad ticket checker</a> to compare all five tiers at once, or open the <a href="/${slot}/">${meta.label} result hub</a> for the newest published chart.</p>
+        <div class="callout warn"><b>Independent archive.</b> This page is not an official lottery website. Confirm the winning numbers with the <a href="${meta.state === "Sikkim" ? "https://www.sikkimlotteries.com/" : "https://nagalandlotteries.com/"}" target="_blank" rel="noopener nofollow">official ${meta.state} gazette</a> before making a claim.</div>
+      </div>
+      <aside class="panel">
+        <h3>${icon("clock")} ${meta.label} draw</h3>
+        <ul class="mini-list">
+          <li><span>Draw time</span><b>${meta.time} IST</b></li>
+          <li><span>Result window</span><b>${meta.result} IST</b></li>
+          <li><span>State</span><b>${meta.state}</b></li>
+          <li><span>Prize tiers</span><b>1st–5th + consolation</b></li>
+        </ul>
+        <p class="checker-note">All times are Indian Standard Time. The draw runs every day, including Sundays and public holidays.</p>
+        <a class="btn btn-ghost btn-small btn-block" href="/results/${date}/" style="margin-top:14px">All draws on ${shortDate(date)}</a>
+      </aside>
+    </div>
+  </section>
+</div>`;
+
+  return layout({
+    title,
+    description,
+    path,
+    body,
+    ogImage: "/assets/og/default.png",
+    noindex: true,
+    jsonLd: [
+      {
+        "@type": "WebPage",
+        "@id": canonical(path) + "#page",
+        name: title,
+        description,
+        url: canonical(path),
+        datePublished: `${date}T05:00:00+05:30`,
+        dateModified: `${date}T05:00:00+05:30`,
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE + "/" },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "Results", item: SITE + "/results/" },
+          { "@type": "ListItem", position: 3, name: shortDate(date), item: canonical(`/results/${date}/`) },
+          { "@type": "ListItem", position: 4, name: `${meta.label} result`, item: canonical(path) },
+        ],
+      },
+    ],
+  });
+}
 
 export function resultPage(date, slot) {
   const record = RECORDS.get(date);

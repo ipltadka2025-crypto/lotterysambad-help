@@ -15,6 +15,7 @@ import {
   homePage,
   datePage,
   pendingDatePage,
+  pendingResultPage,
   resultPage,
   archivePage,
   checkerPage,
@@ -99,6 +100,7 @@ function writePage(
   priority = 0.6,
   changefreq = "daily",
   images = [],
+  sitemap = true,
 ) {
   if (!html) {
     warnings.push(`skipped empty page ${route}`);
@@ -111,7 +113,7 @@ function writePage(
         ? path.join(route.slice(1), "index.html")
         : route.slice(1);
   writeFile(rel, html);
-  pages.push({ route, lastmod, priority, changefreq, images });
+  if (sitemap) pages.push({ route, lastmod, priority, changefreq, images });
 }
 
 const pages = [];
@@ -172,6 +174,23 @@ for (const date of ARCHIVE_DATES) {
 writePage("/results/", archivePage(), BUILT_DAY, 0.9, "daily");
 if (!RECORDS.get(TARGET_DATE)) {
   writePage(`/results/${TARGET_DATE}/`, pendingDatePage(TARGET_DATE), TARGET_DATE, 0.9, "hourly");
+}
+
+/* Today's result URLs must resolve even when a draw has not been built yet:
+ * live.js fills them from the official feed. They stay out of the sitemap and
+ * carry noindex until the normal result page replaces them. */
+const targetRecord = RECORDS.get(TARGET_DATE);
+for (const slot of SLOTS) {
+  if (targetRecord?.slots?.[slot]) continue;
+  writePage(
+    `/result/${TARGET_DATE}/${slot}/`,
+    pendingResultPage(TARGET_DATE, slot),
+    TARGET_DATE,
+    0.5,
+    "hourly",
+    [],
+    false,
+  );
 }
 writePage("/checker/", checkerPage(), BUILT_DAY, 0.9, "weekly");
 writePage("/statistics/", statisticsPage(), BUILT_DAY, 0.7, "daily");

@@ -248,6 +248,7 @@ export function slotHubPage(slot) {
     : "Gazette verification pending";
   const history = recentForSlot(slot, 7);
   const weekday = weekdayOf(TARGET_DATE);
+  const staleAttr = todayDraw ? "" : " data-live-stale";
 
   const title = todayDraw
     ? `Lottery Sambad ${meta.label} Result Today (${shortDate(TARGET_DATE)}) — ${draw.series} ${draw.first}`
@@ -290,14 +291,15 @@ ${breadcrumb([
 ${pageHeroBlock({
   eyebrow: copy.eyebrow,
   title: copy.h1(prettyDate(TARGET_DATE)),
-  lede: `Today's ${meta.label} draw closes at ${meta.time} IST. Latest published result: ${esc(displayName(draw))}, series <strong class="paper">${esc(draw.series)}</strong>, first prize <strong class="paper">${esc(draw.first)}</strong>. Full prize table, poster and PDF below — updated every day at the same URL.`,
-  meta: `<span class="status ${draw.verified ? "verified" : "pending"}"><span class="dot"></span>${esc(verifiedLabel)}</span><span>${icon("clock")} ${meta.time} IST · ${esc(meta.result)}</span><span>${icon("globe")} ${esc(meta.state)}</span><span>${icon("calendar")} ${esc(prettyDate(date))}</span>`,
+  lede: `<span data-live-hub-lede>Today's ${meta.label} draw closes at ${meta.time} IST. Latest published result: ${esc(displayName(draw))}, series <strong class="paper">${esc(draw.series)}</strong>, first prize <strong class="paper">${esc(draw.first)}</strong>.</span> Full prize table, poster and PDF below — updated every day at the same URL.`,
+  meta: `<span class="status ${draw.verified ? "verified" : "pending"}" data-live-hub-status><span class="dot"></span>${esc(verifiedLabel)}</span><span>${icon("clock")} ${meta.time} IST · ${esc(meta.result)}</span><span>${icon("globe")} ${esc(meta.state)}</span><span>${icon("calendar")} <span data-live-hub-date>${esc(prettyDate(date))}</span></span>`,
   actions: `<a class="btn btn-primary" href="${a.png}" download>${icon("image")} Download result image</a><a class="btn btn-ghost" href="${a.pdf}" download>${icon("pdf")} Download PDF</a><a class="btn btn-ghost" href="/checker/">${icon("ticket")} Check a ticket</a>`,
 })}
 <div class="wrap">
-  ${hubResultPanel(date, slot, draw)}
-  <div class="section-tight" style="padding-top:14px">${statusCallout(todayDraw ? draw : null, date, slot)}</div>
-  ${drawDetail(date, slot, draw)}
+  ${!todayDraw ? `<div data-live-hub="${slot}" class="live-mount"></div>` : ""}
+  <div${staleAttr}>${hubResultPanel(date, slot, draw)}</div>
+  <div class="section-tight" style="padding-top:14px"${staleAttr}>${statusCallout(todayDraw ? draw : null, date, slot)}</div>
+  <div${staleAttr}>${drawDetail(date, slot, draw)}</div>
   <section class="section-tight">
     <div class="two-col">
       <div class="prose">
@@ -310,7 +312,7 @@ ${pageHeroBlock({
         <div class="callout"><b>Tax and claims.</b> Winnings above the threshold are subject to tax deducted at source, and the claim must be filed within 30 days at the state lottery office. The <a href="/blog/lottery-winnings-tax-india-tds/">tax guide</a> and the <a href="/blog/how-to-claim-lottery-sambad-prize/">claim walkthrough</a> explain both without the guesswork.</div>
       </div>
       <aside class="side-stack">
-        <div class="side-card">
+        <div class="side-card"${staleAttr}>
           <h3>${icon("image")} Result poster</h3>
           ${
             hasFile(a.thumb)
@@ -319,7 +321,7 @@ ${pageHeroBlock({
           }
           <div style="margin-top:12px">${downloadButtons(date, slot, { compact: true })}</div>
         </div>
-        <div class="side-card">
+        <div class="side-card"${staleAttr}>
           <h3>${icon("clock")} Today at a glance</h3>
           <dl class="mini-facts">
             <div><dt>Draw</dt><dd>${esc(displayName(draw))}</dd></div>

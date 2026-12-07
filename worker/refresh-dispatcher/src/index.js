@@ -42,12 +42,16 @@ function istParts(date = new Date()) {
 }
 
 async function getJson(url, { headers = {}, timeout = 9000 } = {}) {
-  const response = await fetch(url, {
-    headers,
-    signal: AbortSignal.timeout(timeout),
-  });
-  if (!response.ok) return { ok: false, status: response.status, data: null };
-  return { ok: true, status: response.status, data: await response.json() };
+  try {
+    const response = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(timeout),
+    });
+    if (!response.ok) return { ok: false, status: response.status, data: null };
+    return { ok: true, status: response.status, data: await response.json() };
+  } catch (error) {
+    return { ok: false, status: 0, data: null, error: String(error) };
+  }
 }
 
 function validDraw(raw, slot, date) {
@@ -103,7 +107,12 @@ async function run(env, now = new Date()) {
   const dueSlots = Object.entries(SLOTS)
     .filter(([, meta]) => minutes >= meta.draw + 2 && minutes <= meta.draw + RESULT_WINDOW_MINUTES)
     .map(([slot]) => slot);
-  const rollover = (minutes >= 0 && minutes <= 45) || (minutes >= 4 * 60 + 45 && minutes <= 5 * 60 + 20);
+  // Midnight rollover, then the whole late-morning gap before the 1 PM draw.
+  // On a normal day the site date is already current, so this only costs two
+  // cheap reads and never dispatches.
+  const rollover =
+    (minutes >= 0 && minutes <= 45) ||
+    (minutes >= 4 * 60 + 45 && minutes <= 11 * 60 + 45);
 
   if (!dueSlots.length && !rollover) {
     return { action: "idle", reason: "outside IST draw windows", date, minutes };

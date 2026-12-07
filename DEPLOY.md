@@ -379,7 +379,8 @@ The client-side live layer fixes what visitors see, but it cannot refresh the
 crawler-facing HTML, the sitemap or the result PDFs. The worker closes that gap:
 it runs every five minutes, checks the official feed against
 `/data/results/<date>.json`, and dispatches `refresh.yml` (with `force=true`)
-only during draw windows and only when the deployed site is actually behind.
+only during the draw windows and the 04:45–11:45 IST rollover gap, and only
+when the deployed site is actually behind or still on yesterday's date.
 Outside those windows it does nothing.
 
 The worker is already written in `worker/refresh-dispatcher/` and deploys from

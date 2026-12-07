@@ -538,16 +538,18 @@ PDF appears.
 **The site still says “awaited” after the result is out**
 The deployed HTML is produced by the last workflow run, so if GitHub's scheduler
 is late the static page is late too. The page should still fix itself through
-`/assets/live.js`: check the browser console for a blocked request to
+`/assets/live.js`: it reads the official feed directly, at any time after the
+draw, and fills the board, ticker, date page, daily page, hubs and the Bengali
+home page. Check the browser console for a blocked request to
 `lotterysambad.tv` (an extension, DNS filter or corporate proxy can block it).
-The live layer only runs for today's date and only from two minutes after the
-draw until three hours after it. For crawler-facing freshness, set up the Worker
-in section 9.
+The live layer only runs on a page built for the current IST date; a page built
+yesterday cannot show today's draw until a rollover build runs. For
+crawler-facing freshness, set up the Worker in section 9.
 
-**`/result/<today>/<slot>/` returns 404 while a draw is pending**
-That page is created by the next build. Until then, the live layer links to the
-date page (`/results/<date>/#<slot>`) and the slot hub (`/1pm/`, `/6pm/`,
-`/8pm/`), which always exist. Once the build runs, the real result URL appears.
+**`/result/<today>/<slot>/` shows the live-updates page**
+Until a draw is published, the build writes a pending page at that URL (noindex,
+excluded from the sitemap). `/assets/live.js` fills it with the official chart
+when the feed lands; the next build replaces it with the normal result page.
 
 **Worker dispatch returns `failed` or `waiting` forever**
 `failed` almost always means `REFRESH_DISPATCH_TOKEN` lacks **Actions: Read and

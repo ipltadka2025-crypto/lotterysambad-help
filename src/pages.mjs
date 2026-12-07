@@ -2063,7 +2063,7 @@ function bnDrawCard(date, slot) {
   const draw = record?.slots?.[slot];
   const meta = SLOT[slot];
   if (!draw) {
-    return `<article class="draw-card pending" style="${slotStyle(slot)}">
+    return `<article class="draw-card pending" style="${slotStyle(slot)}" data-live-pending="${slot}">
       <div class="draw-card-top"><span class="slot-pill">${meta.label}</span><span class="state">${meta.state}</span>${statusBadge(null, { compact: true })}</div>
       <h3>${meta.label} ড্র</h3>
       <div class="first-line"><span class="first-number pending">অপেক্ষমাণ</span></div>
@@ -2088,8 +2088,18 @@ function bnDrawCard(date, slot) {
 }
 
 export function bengaliPage() {
-  const date = LATEST_DATE;
-  const record = RECORDS.get(date);
+  const date = TARGET_DATE;
+  const record =
+    TARGET_RECORD || {
+      date,
+      dateLabel: prettyDate(date),
+      dateShort: shortDate(date),
+      weekday: weekdayOf(date),
+      slots: {},
+      slotCount: 0,
+      complete: false,
+      generatedAt: null,
+    };
   const body = `
 <section class="hero">
   <div class="wrap hero-grid">
@@ -2130,7 +2140,7 @@ export function bengaliPage() {
       <a class="link-arrow" href="/results/${date}/">তারিখ পেজ ${icon("arrow")}</a>
     </div>
     <div class="draw-grid">${SLOTS.map((s) => bnDrawCard(date, s)).join("")}</div>
-    <div class="notice" style="margin-top:20px">${icon("info")}<span><b>${record.slotCount} / ৩টি ফলাফল প্রকাশিত</b>। বাকি ড্রগুলো সাধারণত নির্ধারিত সময়ের ১৫–৪৫ মিনিটের মধ্যে প্রকাশিত হয়। নতুন ফলাফল এলে পেজটি স্বয়ংক্রিয়ভাবে আপডেট হয়।</span></div>
+    <div class="notice" style="margin-top:20px">${icon("info")}<span><b><span data-live-count>${record.slotCount}</span> / ৩টি ফলাফল প্রকাশিত</b>। বাকি ড্রগুলো সাধারণত নির্ধারিত সময়ের ১৫–৪৫ মিনিটের মধ্যে প্রকাশিত হয়। নতুন ফলাফল এলে পেজটি স্বয়ংক্রিয়ভাবে আপডেট হয়।</span></div>
   </div>
 </section>
 

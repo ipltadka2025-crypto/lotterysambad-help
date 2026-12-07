@@ -331,6 +331,28 @@
     </article>`;
   }
 
+  function bnCard(slot, draw, date) {
+    const meta = SLOTS[slot];
+    return `<article class="draw-card is-live" style="--accent: var(--${slot})">
+      <div class="draw-card-top">
+        <span class="slot-pill">${meta.label}</span>
+        <span class="state">${meta.state}</span>
+        <span class="status live"><span class="pulse-dot"></span>লাইভ</span>
+      </div>
+      <h3><a href="/result/${date}/${slot}/">${esc(draw.name)}</a></h3>
+      <div class="first-line"><span class="series-badge">${esc(draw.series)}</span><span class="first-number">${esc(draw.first)}</span></div>
+      <div class="amount">১ম পুরস্কার <b>${AMOUNT_1ST}</b>${draw.drawNumber ? ` · ড্র ${esc(draw.drawNumber)}` : ""}</div>
+      <div class="mini-numbers">${draw.second
+        .slice(0, 4)
+        .map((number) => `<span>${esc(number)}</span>`)
+        .join("")}</div>
+      <div class="draw-card-foot">
+        <a class="link-arrow" href="/result/${date}/${slot}/">সম্পূর্ণ ফলাফল →</a>
+        <div class="actions"><a class="btn btn-ghost btn-small" href="/results/${date}/#${slot}">সব ড্র</a></div>
+      </div>
+    </article>`;
+  }
+
   function patchTicker(element, slot, draw, date) {
     element.classList.remove("pending");
     element.classList.add("is-live");
@@ -497,6 +519,11 @@
         touched = true;
         return;
       }
+      if (element.classList.contains("draw-card")) {
+        element.outerHTML = bnCard(slot, draw, date);
+        touched = true;
+        return;
+      }
       if (element.classList.contains("draw-section")) {
         const status = element.querySelector(".draw-head .status");
         if (status) {
@@ -549,17 +576,21 @@
     );
   }
 
+  /**
+   * Polling has deliberately no "give up N hours after the draw" cutoff.
+   * GitHub's scheduler can skip a whole draw window, so the build may still
+   * say "Awaited" long after the result is public; a visitor who lands late
+   * must still get the numbers. Polling stops at midnight (siteDate stops
+   * matching IST today) or when the mount is filled.
+   */
   function watch(slot) {
     const meta = SLOTS[slot];
     if (!meta || watched.has(slot)) return;
 
     const now = istNow();
-    if (now.date !== siteDate) return;
+    if (now.date !== siteDate || !hasMount(slot)) return;
 
     const start = meta.draw + 2;
-    const stop = meta.draw + 180;
-    if (now.minutes > stop || !hasMount(slot)) return;
-
     watched.add(slot);
 
     if (now.minutes < start) {
@@ -583,7 +614,7 @@
 
     async function tick() {
       if (stopped) return;
-      if (istNow().minutes > stop) {
+      if (istNow().date !== siteDate) {
         finish();
         return;
       }
@@ -602,7 +633,7 @@
         apply(slot, draw);
         return;
       }
-      schedule(Math.min(20000 + attempt * 12000, 120000));
+      schedule(Math.min(45000 + attempt * 15000, 300000));
     }
 
     tick();

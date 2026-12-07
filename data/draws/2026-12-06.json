@@ -336,12 +336,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-06T21:34:31+05:30"
-      }
+        "ok": true,
+        "series": "82H",
+        "seriesMatch": true,
+        "first": "45956",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 117,
+        "fourTotal": 120,
+        "fourRatio": 0.975,
+        "ocrItems": 72,
+        "checkedAt": "2026-12-07T06:01:41+05:30",
+        "pdfBytes": 926075
+      },
+      "verifiedAt": "2026-12-07T06:01:41+05:30"
     },
     "8pm": {
       "slot": "8pm",

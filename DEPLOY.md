@@ -447,6 +447,24 @@ includes 100,000 requests/day; 288 cron ticks/day is well inside that.
 To change the repo, workflow or site origin, edit the `[vars]` block in
 `worker/refresh-dispatcher/wrangler.toml`.
 
+### 9.4 Local deploy without repository secrets
+
+If you would rather not store a Cloudflare API token in GitHub, deploy from a
+machine that has the repository:
+
+```bash
+cd worker/refresh-dispatcher
+npx wrangler login          # browser OAuth, no token to copy
+npx wrangler deploy
+npx wrangler secret put GITHUB_TOKEN   # paste a PAT with Actions: write
+```
+
+The deploy prints the `*.workers.dev` URL and confirms the `*/5 * * * *`
+schedule. `wrangler login` keeps an OAuth session on that machine, so later
+`npx wrangler deploy` runs after editing `src/index.js` do not need a token.
+The repository workflow above remains the recommended path once the three
+secrets are configured.
+
 ---
 
 ## 10. Manual deploy (fallback)

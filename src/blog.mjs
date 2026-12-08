@@ -269,7 +269,7 @@ export function blogIndexPage() {
   ];
 
   return layout({
-    title: "Lottery Sambad Guides & Explainers — 20 In-Depth Articles",
+    title: "Lottery Sambad Guides & Explainers — 20 Articles",
     description:
       "Original Lottery Sambad guides: result timings, ticket checking, prize structure, gazette verification, claims, tax and responsible play. Updated 4 December 2026.",
     path: "/blog/",

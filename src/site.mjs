@@ -173,6 +173,43 @@ function canonical(p) {
   return SITE + (p === "/" ? "/" : p);
 }
 
+/**
+ * Trim SERP metadata to the width Google actually renders. Titles and
+ * descriptions are generated from live draw data, so a long scheme name can
+ * push an otherwise good template over the limit. Prefer a clean separator
+ * (" — ", " | ") when one falls in the last half of the string.
+ */
+function fitMeta(value, max) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  const window = text.slice(0, max);
+  const separator = Math.max(
+    window.lastIndexOf(" — "),
+    window.lastIndexOf(" | "),
+    window.lastIndexOf(" - "),
+  );
+  if (separator >= Math.floor(max * 0.55)) {
+    return window.slice(0, separator).trim();
+  }
+  const space = window.lastIndexOf(" ");
+  const cut =
+    space >= Math.floor(max * 0.65)
+      ? window.slice(0, space)
+      : window.slice(0, max - 1);
+  return cut.trim().replace(/[.,;:!?\-–—]$/, "") + "…";
+}
+
+/**
+ * The official gazette PDF for today's draw is uploaded hours after the feed
+ * result. Linking it before it exists sends peak-hour traffic to a 404, so only
+ * expose it for past dates or once the OCR verification has passed.
+ */
+function officialPdfUrl(draw, date) {
+  if (!draw?.officialPdf) return "";
+  if (date === TARGET_DATE && !draw.verified) return "";
+  return draw.officialPdf;
+}
+
 function assetPaths(iso, slot) {
   const stem = `lottery-sambad-${slot}-${ddmmyyyy(iso)}`;
   return {
@@ -623,6 +660,8 @@ function layout({
 }) {
   const url = canonical(pagePath);
   const og = ogImage.startsWith("http") ? ogImage : SITE + ogImage;
+  const metaTitle = fitMeta(title, 60);
+  const metaDescription = fitMeta(description, 155);
   const keywordList = [...new Set([...DEFAULT_KEYWORDS, ...keywords])].join(", ");
   const articleMeta = article
     ? `<meta property="article:published_time" content="${attr(article.published)}">
@@ -636,11 +675,20 @@ ${(article.tags || []).slice(0, 8).map((tag) => `<meta property="article:tag" co
       ).replaceAll("<", "\\u003c")}</script>`
     : "";
   const preloads = preload
-    .map(
-      (f) =>
-        `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`,
-    )
+    .map((entry) => {
+      const f = typeof entry === "string" ? { href: entry, as: "font", type: "font/woff2" } : entry;
+      const type = f.type ? ` type="${attr(f.type)}"` : "";
+      const priority = f.as === "image" ? ` fetchpriority="${attr(f.fetchpriority || "high")}"` : "";
+      const crossorigin = f.as === "font" || f.crossorigin ? " crossorigin" : "";
+      return `<link rel="preload" href="${attr(f.href)}" as="${attr(f.as || "font")}"${type}${priority}${crossorigin}>`;
+    })
     .join("\n");
+  const altLinks =
+    pagePath === "/"
+      ? `<link rel="alternate" hreflang="en-IN" href="${url}"><link rel="alternate" hreflang="bn-IN" href="${SITE}/bn/"><link rel="alternate" hreflang="x-default" href="${SITE}/">`
+      : pagePath === "/bn/"
+        ? `<link rel="alternate" hreflang="bn-IN" href="${url}"><link rel="alternate" hreflang="en-IN" href="${SITE}/"><link rel="alternate" hreflang="x-default" href="${SITE}/">`
+        : "";
   const htmlLang = lang === "bn" ? "bn-IN" : "en-IN";
   return `<!doctype html>
 <html lang="${htmlLang}">
@@ -648,8 +696,8 @@ ${(article.tags || []).slice(0, 8).map((tag) => `<meta property="article:tag" co
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function(){try{if(localStorage.getItem("ls-theme")==="dark"){document.documentElement.setAttribute("data-theme","dark")}}catch(e){}})();</script>
-<title>${esc(title)}</title>
-<meta name="description" content="${attr(description)}">
+<title>${esc(metaTitle)}</title>
+<meta name="description" content="${attr(metaDescription)}">
 <meta name="keywords" content="${attr(keywordList)}">
 <meta name="news_keywords" content="${attr(keywordList)}">
 <meta name="author" content="${SITE_NAME} editorial team">
@@ -659,18 +707,18 @@ ${(article.tags || []).slice(0, 8).map((tag) => `<meta property="article:tag" co
 <meta name="format-detection" content="telephone=no">
 <meta property="og:site_name" content="${SITE_NAME}">
 <meta property="og:type" content="${ogType}">
-<meta property="og:title" content="${attr(title)}">
-<meta property="og:description" content="${attr(description)}">
+<meta property="og:title" content="${attr(metaTitle)}">
+<meta property="og:description" content="${attr(metaDescription)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${og}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${attr(title)}">
+<meta property="og:image:alt" content="${attr(metaTitle)}">
 ${articleMeta}
 <meta property="og:locale" content="${lang === "bn" ? "bn_IN" : "en_IN"}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${attr(title)}">
-<meta name="twitter:description" content="${attr(description)}">
+<meta name="twitter:title" content="${attr(metaTitle)}">
+<meta name="twitter:description" content="${attr(metaDescription)}">
 <meta name="twitter:image" content="${og}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
@@ -678,7 +726,7 @@ ${articleMeta}
 <link rel="alternate" type="application/rss+xml" title="Lottery Sambad results" href="/feed.xml">
 ${preloads}
 <link rel="stylesheet" href="/assets/site.css?v=${CSS_VER}">
-${lang === "en" ? `<link rel="alternate" hreflang="en-IN" href="${url}"><link rel="alternate" hreflang="bn-IN" href="${SITE}/bn/"><link rel="alternate" hreflang="x-default" href="${SITE}/">` : `<link rel="alternate" hreflang="bn-IN" href="${url}"><link rel="alternate" hreflang="en-IN" href="${SITE}/"><link rel="alternate" hreflang="x-default" href="${SITE}/">`}
+${altLinks}
 ${schema}
 </head>
 <body class="${lang === "bn" ? "lang-bn" : ""}" data-result-date="${TARGET_DATE}" data-result-slots="${TARGET_SLOTS.join(",")}">
@@ -838,7 +886,7 @@ function prizeTable() {
 
 function verificationBox(draw, date, slot) {
   const v = draw?.verification;
-  const official = draw?.officialPdf;
+  const official = officialPdfUrl(draw, date);
   const rows = [];
   if (v?.seriesMatch != null) {
     rows.push(
@@ -876,7 +924,7 @@ function verificationBox(draw, date, slot) {
   </div>`;
 }
 
-function drawDetail(date, slot, draw, { heading = "h2", showHead = true } = {}) {
+function drawDetail(date, slot, draw, { heading = "h2", showHead = true, posterPriority = false } = {}) {
   const meta = SLOT[slot];
   const a = assetPaths(date, slot);
   const record = RECORDS.get(date);
@@ -931,7 +979,7 @@ function drawDetail(date, slot, draw, { heading = "h2", showHead = true } = {}) 
         <div class="side-card">
           <h3>${icon("image")} Result image</h3>
           <a class="preview-img" href="${a.png}" download>
-            <img src="${a.thumb}" width="540" height="810" loading="lazy" alt="${esc(displayName(draw))} ${esc(record.dateLabel)} result card">
+            <img src="${a.thumb}" width="540" height="810" loading="${posterPriority ? "eager" : "lazy"}"${posterPriority ? ' fetchpriority="high"' : ""} decoding="async" alt="${esc(displayName(draw))} ${esc(record.dateLabel)} result card">
           </a>
           <div style="margin-top:12px">${downloadButtons(date, slot, { compact: true })}</div>
         </div>
@@ -1100,6 +1148,7 @@ export {
   isoAt,
   pct,
   canonical,
+  officialPdfUrl,
   assetPaths,
   slotStyle,
   statusBadge,

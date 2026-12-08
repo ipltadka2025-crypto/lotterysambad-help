@@ -131,7 +131,7 @@ export function dailyIndexPage() {
   const todayRecord = RECORDS.get(TARGET_DATE);
   const todayCount = todayRecord?.slotCount || 0;
   const latest = DAILY_DATES[0];
-  const title = "Lottery Sambad Daily Update — Today's Draws, Numbers & Notes";
+  const title = "Lottery Sambad Daily Update — Today's Draws & Notes";
   const description =
     "A dated daily update for Lottery Sambad: the 1 PM, 6 PM and 8 PM results as they arrive, the numbers behind each draw, series rotation and a full-day wrap. One page per day.";
 

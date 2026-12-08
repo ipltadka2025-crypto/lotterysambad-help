@@ -35,6 +35,7 @@ import {
   isoAt,
   pct,
   canonical,
+  officialPdfUrl,
   assetPaths,
   slotStyle,
   statusBadge,
@@ -545,8 +546,8 @@ ${brief}
 </section>`;
 
   return layout({
-    title: `Lottery Sambad Result Today ${shortDate(date)} — 1 PM, 6 PM & 8 PM`,
-    description: `Lottery Sambad result today (${record.dateLabel}): 1 PM Nagaland, 6 PM Sikkim and 8 PM winning numbers, full prize tables, ticket checker, result images and PDFs — gazette verified.`,
+    title: `Lottery Sambad Result Today ${shortDate(date)} — 1, 6 & 8 PM`,
+    description: `Lottery Sambad result today (${shortDate(date)}): 1 PM, 6 PM and 8 PM winning numbers, prize tables, result images and PDFs.`,
     path: "/",
     body,
     ogImage: "/assets/og/default.png",
@@ -584,7 +585,7 @@ export function pendingDatePage(date) {
   const yesterday = shiftIsoDate(date, -1);
   const yRecord = RECORDS.get(yesterday);
   const title = `Lottery Sambad Result ${shortDate(date)} — 1 PM, 6 PM & 8 PM draws`;
-  const description = `Lottery Sambad result for ${dateLabel} is published here as each draw closes: 1 PM Nagaland, 6 PM Sikkim and 8 PM Nagaland, usually within 15–45 minutes of the draw.`;
+  const description = `Lottery Sambad result for ${shortDate(date)}, updated as each draw closes: 1 PM, 6 PM and 8 PM winning numbers, images and PDFs.`;
 
   const body = `
 ${breadcrumb([["/", "Home"], ["/results/", "Old result"], [path, shortDate(date)]])}
@@ -688,9 +689,11 @@ export function datePage(date) {
   const a = assetPaths(date, draws[0] || "1pm");
   const path = `/results/${date}/`;
   const title = `Lottery Sambad Result ${record.dateShort} — 1 PM, 6 PM & 8 PM`;
-  const description = `Lottery Sambad results for ${record.dateLabel}: ${draws
-    .map((s) => `${SLOT[s].label} ${record.slots[s].series} ${record.slots[s].first}`)
-    .join(", ")}. Full prize tables, images and PDFs, with official gazette verification.`;
+  const description = draws.length
+    ? `Lottery Sambad results for ${record.dateShort}: ${draws
+        .map((s) => `${SLOT[s].label} ${record.slots[s].series} ${record.slots[s].first}`)
+        .join(", ")}. Prize tables, posters and PDFs.`
+    : `Lottery Sambad result for ${record.dateShort}: 1 PM, 6 PM and 8 PM winning numbers, prize tables, posters and PDFs.`;
 
   const body = `
 ${breadcrumb([["/", "Home"], ["/results/", "Old result"], [path, record.dateShort]])}
@@ -732,6 +735,8 @@ ${stickySlots(date, "")}
         name: `Lottery Sambad result ${record.dateLabel}`,
         description,
         url: canonical(path),
+        datePublished: isoAt(date, "05:00"),
+        dateModified: record.generatedAt || isoAt(date, "23:59"),
         isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE + "/" },
         mainEntity: {
           "@type": "ItemList",
@@ -774,7 +779,7 @@ export function pendingResultPage(date, slot) {
   const path = `/result/${date}/${slot}/`;
   const dateLabel = prettyDate(date);
   const title = `Lottery Sambad ${meta.label} Result ${shortDate(date)} — Live Updates`;
-  const description = `Lottery Sambad ${meta.label} result for ${dateLabel}. The draw is held at ${meta.time} IST; this page fills in the winning series and full prize chart as soon as the official result feed publishes it.`;
+  const description = `Lottery Sambad ${meta.label} result for ${dateLabel} is updating. The draw closes at ${meta.time} IST; winning numbers appear within 15–45 minutes.`;
 
   const body = `
 ${breadcrumb([
@@ -868,8 +873,9 @@ export function resultPage(date, slot) {
   const verifiedText = draw.verified
     ? `Verified ${timeLabel(draw.verifiedAt)}`
     : "Gazette verification pending";
-  const title = `Lottery Sambad ${meta.label} Result ${record.dateShort} — ${shortName(draw)}`;
-  const description = `${displayName(draw)} ${meta.label} result for ${record.dateLabel}. Series ${draw.series}, first prize ${draw.first}. Full 2nd–5th prize numbers, result image, PDF and official gazette link.`;
+  const title = `Lottery Sambad ${meta.label} Result ${record.dateShort} — ${draw.series} ${draw.first}`;
+  const description = `Lottery Sambad ${meta.label} result for ${record.dateShort}: series ${draw.series}, first prize ${draw.first}. Full 2nd–5th prize numbers, poster and PDF.`;
+  const drawTime = slot === "1pm" ? "13:30" : slot === "6pm" ? "18:30" : "20:30";
 
   const body = `
 ${breadcrumb([
@@ -887,7 +893,7 @@ ${pageHero({
 })}
 ${stickySlots(date, slot)}
 <div class="wrap">
-  ${drawDetail(date, slot, draw, { showHead: false })}
+  ${drawDetail(date, slot, draw, { showHead: false, posterPriority: true })}
 
   <section class="section-tight">
     <div class="two-col">
@@ -902,7 +908,7 @@ ${stickySlots(date, slot)}
         <p>Tap any number on this page to copy it. To check a ticket automatically, use the <a href="/checker/">Lottery Sambad ticket checker</a> — it compares all five tiers and adds up every match.</p>
         <h3>Claim window</h3>
         <p>The gazette states that claims must be submitted within <strong>30 days</strong> of the draw. Take the original ticket and a government ID to the official state lottery office. Never pay an agent, “release fee” or courier charge to receive a prize.</p>
-        <div class="callout warn"><b>Independent archive.</b> This page is not an official lottery website. Confirm the winning numbers with the <a href="${draw.officialPdf || (meta.state === "Sikkim" ? "https://www.sikkimlotteries.com/" : "https://nagalandlotteries.com/")}" target="_blank" rel="noopener nofollow">official gazette</a> before making a claim.</div>
+        <div class="callout warn"><b>Independent archive.</b> This page is not an official lottery website. Confirm the winning numbers with the <a href="${officialPdfUrl(draw, date) || (meta.state === "Sikkim" ? "https://www.sikkimlotteries.com/" : "https://nagalandlotteries.com/")}" target="_blank" rel="noopener nofollow">official gazette</a> before making a claim.</div>
         <h2>Prize structure</h2>
         ${prizeTable()}
       </div>
@@ -960,6 +966,13 @@ ${stickySlots(date, slot)}
     body,
     ogImage: a.og,
     ogType: "article",
+    article: {
+      published: isoAt(date, drawTime),
+      modified: draw.verifiedAt || draw.verification?.checkedAt || record.generatedAt || isoAt(date, drawTime),
+      section: "Lottery Results",
+      tags: [`Lottery Sambad ${meta.label}`, `${meta.state} lottery`, record.dateShort],
+    },
+    preload: [{ href: a.thumb, as: "image", type: "image/webp", fetchpriority: "high" }],
     jsonLd: [
       {
         "@type": "NewsArticle",
@@ -967,7 +980,7 @@ ${stickySlots(date, slot)}
         headline: `${displayName(draw)} ${meta.label} result — ${record.dateLabel}`,
         description,
         image: [SITE + a.og, SITE + a.png],
-        datePublished: isoAt(date, slot === "1pm" ? "13:30" : slot === "6pm" ? "18:30" : "20:30"),
+        datePublished: isoAt(date, drawTime),
         dateModified: draw.verifiedAt || draw.verification?.checkedAt || record.generatedAt,
         author: { "@type": "Organization", name: SITE_NAME, url: SITE + "/" },
         publisher: {
@@ -1268,9 +1281,9 @@ ${pageHero({
 </div>`;
 
   return layout({
-    title: "Lottery Sambad Old Result — Previous Draws with Images & PDF",
+    title: "Lottery Sambad Old Results — Images, Tables & PDFs",
     description:
-      "See old Lottery Sambad results for the last 30 days with result poster images, full prize tables and PDF downloads. Browse 1 PM, 6 PM and 8 PM previous draws by date.",
+      "Old Lottery Sambad results for the last 30 days: poster images, prize tables and PDFs for every 1 PM, 6 PM and 8 PM draw, by date.",
     ogImage: latestOld ? (hasFile(latestOld.a.og) ? latestOld.a.og : latestOld.a.png) : "/assets/og/default.png",
     keywords: [
       "lottery sambad old result",
@@ -1407,9 +1420,9 @@ ${pageHero({
 </div>`;
 
   return layout({
-    title: "Lottery Sambad Ticket Checker — Check 1 PM, 6 PM & 8 PM Results",
+    title: "Lottery Sambad Ticket Checker — Check 1 PM, 6 PM & 8 PM",
     description:
-      "Free Lottery Sambad ticket checker for the last 30 days. Enter your 5-digit number and series to check the 1st, 2nd, 3rd, 4th, 5th and consolation prizes instantly — no signup, no upload.",
+      "Free Lottery Sambad ticket checker for the last 30 days. Enter your 5-digit number and series to check every prize tier instantly — no signup.",
     path: "/checker/",
     body,
     jsonLd: [
@@ -1518,7 +1531,7 @@ ${pageHero({
   return layout({
     title: "Lottery Sambad Number Statistics — Last 30 Days",
     description:
-      "Search Lottery Sambad winning numbers and explore 30 days of statistics: most frequent last-4 endings, 1st-prize digit distribution and draw coverage. Free, no signup.",
+      "Search Lottery Sambad winning numbers and explore 30 days of stats: frequent last-4 endings, first-prize digit spread and draw coverage.",
     path: "/statistics/",
     body,
     jsonLd: [
@@ -1642,9 +1655,9 @@ ${pageHero({
 </div>`;
 
   return layout({
-    title: "How to Check a Lottery Sambad Ticket — Prize Rules & Claims",
+    title: "How to Check a Lottery Sambad Ticket — Prize Rules",
     description:
-      "Step-by-step Lottery Sambad ticket guide: match the last 4 digits for 3rd–5th prizes, all 5 for 2nd, series + 5 for 1st, confirm with the official gazette and claim within 30 days.",
+      "Step-by-step Lottery Sambad ticket guide: match 4 digits for 3rd–5th prizes, all 5 for 2nd, series plus 5 for 1st, then verify and claim within 30 days.",
     path: "/how-to-check/",
     body,
     jsonLd: [
@@ -1777,7 +1790,7 @@ ${pageHero({
   return layout({
     title: "About & Verification Methodology — LOTTERYSAMBAD.HELP",
     description:
-      "How LOTTERYSAMBAD.HELP collects, verifies and corrects Lottery Sambad results. Gazette OCR checks, official source links, independence and corrections policy.",
+      "How LOTTERYSAMBAD.HELP collects, verifies and corrects Lottery Sambad results, with gazette OCR checks, official sources and a corrections policy.",
     path: "/about/",
     body,
     jsonLd: [
@@ -1840,9 +1853,9 @@ ${pageHero({
 </div>`;
 
   return layout({
-    title: "Lottery Sambad FAQ — Results, Verification, Downloads & Claims",
+    title: "Lottery Sambad FAQ — Results, Verification & Claims",
     description:
-      "Answers to common Lottery Sambad questions: result timings, gazette verification, free image/PDF downloads, ticket checking, claim deadlines and corrections.",
+      "Answers to common Lottery Sambad questions: result timings, gazette verification, free image and PDF downloads, ticket checking and claim deadlines.",
     path: "/faq/",
     body,
     jsonLd: [

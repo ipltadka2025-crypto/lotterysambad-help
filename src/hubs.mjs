@@ -466,10 +466,10 @@ export function yesterdayPage() {
   const firstDraw = record.slots[draws[0]];
   const a = assetPaths(date, draws[0]);
 
-  const title = `Lottery Sambad Yesterday Result (${shortDate(date)}) — 1 PM, 6 PM & 8 PM`;
+  const title = `Lottery Sambad Yesterday Result (${shortDate(date)}) — 1, 6 & 8 PM`;
   const description = `Yesterday's Lottery Sambad result for ${record.dateLabel}: ${draws
     .map((s) => `${SLOT[s].label} ${record.slots[s].series} ${record.slots[s].first}`)
-    .join(", ")}. Full 2nd–5th prize tables, result images and PDFs for all three draws.`;
+    .join(", ")}. Prize tables, images and PDFs.`;
 
   const faq = [
     [

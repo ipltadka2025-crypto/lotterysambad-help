@@ -25,6 +25,11 @@ const SLOTS = {
 };
 const FEED = "https://lotterysambad.tv/wp-content/uploads/sambad-json";
 const RESULT_WINDOW_MINUTES = 180;
+// A run that stays queued for this long is orphaned by GitHub's scheduler. It
+// must not block every later dispatch: that is exactly how the 1 PM result on
+// 2026-12-08 stayed unbuilt for hours.
+const STALE_QUEUED_MINUTES = 15;
+const STALE_RUNNING_MINUTES = 50;
 
 const json = (value, status = 200) =>
   new Response(JSON.stringify(value, null, 2), {
@@ -71,13 +76,22 @@ function needsResultRefresh(siteDraw, upstream) {
   );
 }
 
-async function activeRun(env, headers) {
+function isActiveRun(run, now) {
+  if (!["queued", "in_progress", "waiting", "requested", "pending"].includes(run.status)) {
+    return false;
+  }
+  const createdAt = Date.parse(run.created_at || "");
+  if (!Number.isFinite(createdAt)) return false;
+  const ageMinutes = (now.getTime() - createdAt) / 60000;
+  if (run.status === "in_progress") return ageMinutes < STALE_RUNNING_MINUTES;
+  return ageMinutes < STALE_QUEUED_MINUTES;
+}
+
+async function activeRun(env, headers, now) {
   const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${env.WORKFLOW_FILE}/runs?per_page=10`;
   const { ok, data } = await getJson(url, { headers });
   if (!ok || !Array.isArray(data?.workflow_runs)) return false;
-  return data.workflow_runs.some((run) =>
-    ["queued", "in_progress", "waiting", "requested", "pending"].includes(run.status),
-  );
+  return data.workflow_runs.some((run) => isActiveRun(run, now));
 }
 
 async function dispatch(env, headers, reason) {
@@ -166,7 +180,7 @@ async function run(env, now = new Date()) {
     return { action: "current", reason: "site already carries the published data", date, minutes };
   }
 
-  if (await activeRun(env, headers)) {
+  if (await activeRun(env, headers, now)) {
     return { action: "waiting", reason: "a refresh run is already active", date, minutes };
   }
 

@@ -661,6 +661,7 @@ function layout({
   preload = [],
   keywords = [],
   article = null,
+  modified = null,
   scripts = "",
 }) {
   const url = canonical(pagePath);
@@ -668,12 +669,16 @@ function layout({
   const metaTitle = fitMeta(title, 60);
   const metaDescription = fitMeta(description, 155);
   const keywordList = [...new Set([...DEFAULT_KEYWORDS, ...keywords])].join(", ");
-  const articleMeta = article
-    ? `<meta property="article:published_time" content="${attr(article.published)}">
-<meta property="article:modified_time" content="${attr(article.modified)}">
-<meta property="article:section" content="${attr(article.section || "Lottery results")}">
-${(article.tags || []).slice(0, 8).map((tag) => `<meta property="article:tag" content="${attr(tag)}">`).join("\n")}`
-    : "";
+  const modifiedTime = article?.modified || modified;
+  const articleMeta = [
+    article ? `<meta property="article:published_time" content="${attr(article.published)}">` : "",
+    modifiedTime ? `<meta property="article:modified_time" content="${attr(modifiedTime)}">` : "",
+    modifiedTime ? `<meta property="og:updated_time" content="${attr(modifiedTime)}">` : "",
+    article ? `<meta property="article:section" content="${attr(article.section || "Lottery results")}">` : "",
+    article ? (article.tags || []).slice(0, 8).map((tag) => `<meta property="article:tag" content="${attr(tag)}">`).join("\n") : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
   const schema = jsonLd.length
     ? `<script type="application/ld+json">${JSON.stringify(
         jsonLd.length === 1 ? jsonLd[0] : { "@context": "https://schema.org", "@graph": jsonLd },

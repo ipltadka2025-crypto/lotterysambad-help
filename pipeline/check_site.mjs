@@ -254,6 +254,47 @@ if (sitemapXml) {
     if (!/<image:caption>[^<]+<\/image:caption>/.test(block[1])) {
       errors.push("sitemap.xml: image entry missing <image:caption>");
     }
+    const captionAt = block[1].indexOf("<image:caption>");
+    const titleAt = block[1].indexOf("<image:title>");
+    if (captionAt !== -1 && titleAt !== -1 && captionAt > titleAt) {
+      errors.push("sitemap.xml: <image:caption> must precede <image:title> (schema order)");
+    }
+  }
+
+  // Plain-text sitemap is the Search Console fallback if an edge rule or XML
+  // parser rejects sitemap.xml. It must carry exactly the same page list.
+  if (!fileSet.has("sitemap.txt")) {
+    errors.push("sitemap.txt: missing");
+  } else {
+    const txtLocs = fs
+      .readFileSync(path.join(DIST, "sitemap.txt"), "utf8")
+      .trim()
+      .split(/\r?\n/)
+      .filter(Boolean);
+    if (txtLocs.length !== locs.length) {
+      errors.push(`sitemap.txt: ${txtLocs.length} URLs, sitemap.xml has ${locs.length}`);
+    }
+    const txtSet = new Set(txtLocs);
+    for (const loc of locs) {
+      if (!txtSet.has(loc)) errors.push(`sitemap.txt: missing ${loc}`);
+    }
+    for (const loc of txtLocs) {
+      if (!loc.startsWith(`${SITE_ORIGIN}/`)) errors.push(`sitemap.txt: unexpected URL ${loc}`);
+    }
+  }
+
+  const sitemapIndexXml = readSitemap("sitemap_index.xml", "sitemapindex");
+  if (sitemapIndexXml && !sitemapIndexXml.includes(`<loc>${SITE_ORIGIN}/sitemap</loc>`)) {
+    errors.push("sitemap_index.xml: child sitemap must be the extensionless /sitemap URL");
+  }
+
+  if (fileSet.has("robots.txt")) {
+    const robots = fs.readFileSync(path.join(DIST, "robots.txt"), "utf8");
+    for (const sitemapUrl of [`${SITE_ORIGIN}/sitemap`, `${SITE_ORIGIN}/sitemap.txt`]) {
+      if (!robots.includes(`Sitemap: ${sitemapUrl}`)) {
+        errors.push(`robots.txt: missing Sitemap: ${sitemapUrl}`);
+      }
+    }
   }
 
   notes.push(`sitemap: ${locs.length} pages, ${images.length} images`);
@@ -262,8 +303,9 @@ if (sitemapXml) {
 const sitemapIndexXml = readSitemap("sitemap_index.xml", "sitemapindex");
 if (sitemapIndexXml) {
   const locs = [...sitemapIndexXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  if (locs.length !== 1 || locs[0] !== `${SITE_ORIGIN}/sitemap.xml`) {
-    errors.push(`sitemap_index.xml: expected exactly ${SITE_ORIGIN}/sitemap.xml`);
+  const allowedChild = new Set([`${SITE_ORIGIN}/sitemap`, `${SITE_ORIGIN}/sitemap.xml`]);
+  if (locs.length !== 1 || !allowedChild.has(locs[0])) {
+    errors.push(`sitemap_index.xml: expected exactly ${SITE_ORIGIN}/sitemap`);
   }
   for (const lastmod of sitemapIndexXml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) {
     if (!validIsoDate(lastmod[1])) errors.push(`sitemap_index.xml: invalid lastmod ${lastmod[1]}`);
@@ -273,7 +315,7 @@ if (sitemapIndexXml) {
 if (fileSet.has("robots.txt")) {
   const robots = fs.readFileSync(path.join(DIST, "robots.txt"), "utf8");
   if (!/^Allow:\s*\/\s*$/m.test(robots)) errors.push("robots.txt: missing Allow: /");
-  if (!robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`)) {
+  if (!robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap`)) {
     errors.push("robots.txt: missing Sitemap line");
   }
   if (/^Disallow:\s*\/sitemap/m.test(robots)) errors.push("robots.txt: sitemap is disallowed");

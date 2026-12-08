@@ -376,6 +376,7 @@ writeJson("data/stats.json", {
 /* ------------------------------------------------------------------ */
 
 const uniquePages = [...new Map(pages.map((p) => [p.route, p])).values()];
+const sitemapPages = uniquePages.filter((p) => !p.route.endsWith(".html"));
 /** Sitemaps accept date-only lastmod, but a full timestamp is a stronger
  * freshness signal. Normalise both forms so date fallbacks stay valid. */
 function isoLastmod(value) {
@@ -387,15 +388,14 @@ function isoLastmod(value) {
 }
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${uniquePages
-  .filter((p) => !p.route.endsWith(".html"))
+${sitemapPages
   .map((p) => {
     const images = (p.images || [])
       .map(
         (image) => `
     <image:image>
-      <image:loc>${esc(canonical(image.loc))}</image:loc>
-      <image:title>${esc(image.title)}</image:title>${image.caption ? `\n      <image:caption>${esc(image.caption)}</image:caption>` : ""}
+      <image:loc>${esc(canonical(image.loc))}</image:loc>${image.caption ? `\n      <image:caption>${esc(image.caption)}</image:caption>` : ""}
+      <image:title>${esc(image.title)}</image:title>
     </image:image>`,
       )
       .join("");
@@ -411,6 +411,10 @@ ${uniquePages
 `;
 writeFile("sitemap.xml", sitemap);
 
+// Plain-text fallback. Google accepts one URL per line, and it sidesteps any
+// XML parser or Cloudflare edge rule that treats *.xml paths differently.
+writeFile("sitemap.txt", `${sitemapPages.map((p) => canonical(p.route)).join("\n")}\n`);
+
 // A valid sitemap index at the WordPress-style path. People habitually paste
 // /sitemap_index.xml into Search Console; serving a real 200 there is safer
 // than relying on Google to follow a redirect for a sitemap fetch.
@@ -419,7 +423,7 @@ writeFile(
   `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
-    <loc>${SITE}/sitemap.xml</loc>
+    <loc>${SITE}/sitemap</loc>
     <lastmod>${BUILT_AT}</lastmod>
   </sitemap>
 </sitemapindex>
@@ -434,7 +438,8 @@ Allow: /
 Disallow: /404.html
 Disallow: /data/
 
-Sitemap: ${SITE}/sitemap.xml
+Sitemap: ${SITE}/sitemap
+Sitemap: ${SITE}/sitemap.txt
 `,
 );
 
@@ -507,6 +512,16 @@ writeFile(
 
 /sitemap.xml
   Cache-Control: public, max-age=3600, must-revalidate
+  X-Content-Type-Options: nosniff
+
+/sitemap
+  Cache-Control: public, max-age=3600, must-revalidate
+  Content-Type: application/xml; charset=utf-8
+  X-Content-Type-Options: nosniff
+
+/sitemap.txt
+  Cache-Control: public, max-age=3600, must-revalidate
+  Content-Type: text/plain; charset=utf-8
   X-Content-Type-Options: nosniff
 
 /sitemap_index.xml

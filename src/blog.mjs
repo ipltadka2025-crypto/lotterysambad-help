@@ -240,7 +240,7 @@ export function blogIndexPage() {
       </div>
       <div class="side-card">
         <h3>${icon("chart")} Explore the data</h3>
-        <p class="side-note">Number frequency, slot counts and the rolling 30-day archive.</p>
+        <p class="side-note">Number frequency, slot counts and the full result archive.</p>
         <a class="btn btn-ghost btn-small" href="/statistics/">Number statistics ${icon("arrow")}</a>
       </div>
     </aside>

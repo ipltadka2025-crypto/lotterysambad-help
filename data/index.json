@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-08T13:48:51+05:30",
-  "generatedAtLabel": "08 Dec 2026, 01:48 PM IST",
+  "generatedAt": "2026-12-08T14:06:46+05:30",
+  "generatedAtLabel": "08 Dec 2026, 02:06 PM IST",
   "today": "2026-12-08",
-  "totalDates": 36,
-  "totalDraws": 106,
+  "totalDates": 74,
+  "totalDraws": 218,
   "dates": [
     {
       "date": "2026-12-08",
@@ -463,6 +463,498 @@
       "dateLabel": "03 November 2026",
       "dateShort": "03 Nov 2026",
       "weekday": "Tuesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-11-02",
+      "dateLabel": "02 November 2026",
+      "dateShort": "02 Nov 2026",
+      "weekday": "Monday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-11-01",
+      "dateLabel": "01 November 2026",
+      "dateShort": "01 Nov 2026",
+      "weekday": "Sunday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-31",
+      "dateLabel": "31 October 2026",
+      "dateShort": "31 Oct 2026",
+      "weekday": "Saturday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-30",
+      "dateLabel": "30 October 2026",
+      "dateShort": "30 Oct 2026",
+      "weekday": "Friday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-29",
+      "dateLabel": "29 October 2026",
+      "dateShort": "29 Oct 2026",
+      "weekday": "Thursday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-28",
+      "dateLabel": "28 October 2026",
+      "dateShort": "28 Oct 2026",
+      "weekday": "Wednesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-27",
+      "dateLabel": "27 October 2026",
+      "dateShort": "27 Oct 2026",
+      "weekday": "Tuesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-26",
+      "dateLabel": "26 October 2026",
+      "dateShort": "26 Oct 2026",
+      "weekday": "Monday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-25",
+      "dateLabel": "25 October 2026",
+      "dateShort": "25 Oct 2026",
+      "weekday": "Sunday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-12",
+      "dateLabel": "12 October 2026",
+      "dateShort": "12 Oct 2026",
+      "weekday": "Monday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-11",
+      "dateLabel": "11 October 2026",
+      "dateShort": "11 Oct 2026",
+      "weekday": "Sunday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-09",
+      "dateLabel": "09 October 2026",
+      "dateShort": "09 Oct 2026",
+      "weekday": "Friday",
+      "slotCount": 1,
+      "complete": false,
+      "slots": [
+        "1pm"
+      ]
+    },
+    {
+      "date": "2026-10-06",
+      "dateLabel": "06 October 2026",
+      "dateShort": "06 Oct 2026",
+      "weekday": "Tuesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-05",
+      "dateLabel": "05 October 2026",
+      "dateShort": "05 Oct 2026",
+      "weekday": "Monday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-04",
+      "dateLabel": "04 October 2026",
+      "dateShort": "04 Oct 2026",
+      "weekday": "Sunday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-03",
+      "dateLabel": "03 October 2026",
+      "dateShort": "03 Oct 2026",
+      "weekday": "Saturday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-10-01",
+      "dateLabel": "01 October 2026",
+      "dateShort": "01 Oct 2026",
+      "weekday": "Thursday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-30",
+      "dateLabel": "30 September 2026",
+      "dateShort": "30 Sep 2026",
+      "weekday": "Wednesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-29",
+      "dateLabel": "29 September 2026",
+      "dateShort": "29 Sep 2026",
+      "weekday": "Tuesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-28",
+      "dateLabel": "28 September 2026",
+      "dateShort": "28 Sep 2026",
+      "weekday": "Monday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-27",
+      "dateLabel": "27 September 2026",
+      "dateShort": "27 Sep 2026",
+      "weekday": "Sunday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-26",
+      "dateLabel": "26 September 2026",
+      "dateShort": "26 Sep 2026",
+      "weekday": "Saturday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-25",
+      "dateLabel": "25 September 2026",
+      "dateShort": "25 Sep 2026",
+      "weekday": "Friday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-24",
+      "dateLabel": "24 September 2026",
+      "dateShort": "24 Sep 2026",
+      "weekday": "Thursday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-23",
+      "dateLabel": "23 September 2026",
+      "dateShort": "23 Sep 2026",
+      "weekday": "Wednesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-22",
+      "dateLabel": "22 September 2026",
+      "dateShort": "22 Sep 2026",
+      "weekday": "Tuesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-21",
+      "dateLabel": "21 September 2026",
+      "dateShort": "21 Sep 2026",
+      "weekday": "Monday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-20",
+      "dateLabel": "20 September 2026",
+      "dateShort": "20 Sep 2026",
+      "weekday": "Sunday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-19",
+      "dateLabel": "19 September 2026",
+      "dateShort": "19 Sep 2026",
+      "weekday": "Saturday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-18",
+      "dateLabel": "18 September 2026",
+      "dateShort": "18 Sep 2026",
+      "weekday": "Friday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-17",
+      "dateLabel": "17 September 2026",
+      "dateShort": "17 Sep 2026",
+      "weekday": "Thursday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-16",
+      "dateLabel": "16 September 2026",
+      "dateShort": "16 Sep 2026",
+      "weekday": "Wednesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-15",
+      "dateLabel": "15 September 2026",
+      "dateShort": "15 Sep 2026",
+      "weekday": "Tuesday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-14",
+      "dateLabel": "14 September 2026",
+      "dateShort": "14 Sep 2026",
+      "weekday": "Monday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-13",
+      "dateLabel": "13 September 2026",
+      "dateShort": "13 Sep 2026",
+      "weekday": "Sunday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-12",
+      "dateLabel": "12 September 2026",
+      "dateShort": "12 Sep 2026",
+      "weekday": "Saturday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-11",
+      "dateLabel": "11 September 2026",
+      "dateShort": "11 Sep 2026",
+      "weekday": "Friday",
+      "slotCount": 3,
+      "complete": true,
+      "slots": [
+        "1pm",
+        "6pm",
+        "8pm"
+      ]
+    },
+    {
+      "date": "2026-09-10",
+      "dateLabel": "10 September 2026",
+      "dateShort": "10 Sep 2026",
+      "weekday": "Thursday",
       "slotCount": 3,
       "complete": true,
       "slots": [

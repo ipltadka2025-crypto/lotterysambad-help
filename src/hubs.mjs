@@ -129,7 +129,7 @@ function hubLinks(current) {
           href === "/yesterday/"
             ? `All three draws from ${esc(prettyDate(YESTERDAY_DATE))}, with full prize tables.`
             : href === "/results/"
-              ? `Every date from the last 30 days, with images and PDFs.`
+              ? `Every archived date, with images and PDFs.`
               : href === "/daily/"
                 ? `Today's draw-by-draw update and the numbers behind it.`
                 : `Today's ${esc(label)} winning numbers and full 2nd–5th prize table.`
@@ -557,7 +557,7 @@ ${pageHeroBlock({
               })
               .join("")}
           </div>
-          <a class="btn btn-ghost btn-small btn-block" href="/results/" style="margin-top:12px">All 30 days</a>
+          <a class="btn btn-ghost btn-small btn-block" href="/results/" style="margin-top:12px">Full archive</a>
         </div>
         <div class="side-card">
           <h3>${icon("chart")} Number context</h3>

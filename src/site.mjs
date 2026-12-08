@@ -343,7 +343,12 @@ const TARGET_DATE = istDateString();
 const TARGET_RECORD = RECORDS.get(TARGET_DATE) || null;
 const TARGET_SLOTS = TARGET_RECORD ? SLOTS.filter((s) => TARGET_RECORD.slots?.[s]) : [];
 const YESTERDAY_DATE = shiftIsoDate(TARGET_DATE, -1);
-const ARCHIVE_DATES = DATES.slice(0, 30);
+/*
+ * The archive used to stop at 30 days. That cap hid the backfilled long tail
+ * from the build, so the window now follows the data we actually hold. The
+ * nightly fetch keeps 30 days fresh; older dates stay published as they are.
+ */
+const ARCHIVE_DATES = DATES;
 const LAST7 = DATES.slice(0, 7);
 const VERIFIED_TOTAL = [...RECORDS.values()].reduce(
   (n, r) => n + Object.values(r.slots).filter((d) => d.verified).length,
@@ -1005,8 +1010,8 @@ function checkerForm({ id = "checker", dates = ARCHIVE_DATES, lang = "en" } = {}
     slot: bn ? "ড্রয়ের সময়" : "Draw time",
     submit: bn ? "আমার টিকিট চেক করুন" : "Check my ticket",
     note: bn
-      ? "শেষ ৩০ দিনের জন্য কাজ করে। আপনার টিকিট নম্বর ব্রাউজারেই থাকে — আমরা তা আপলোড বা সংরক্ষণ করি না।"
-      : "Works for the last 30 days. Your ticket number stays in your browser — we never upload or store it.",
+      ? "পুরো আর্কাইভে কাজ করে। আপনার টিকিট নম্বর ব্রাউজারেই থাকে — আমরা তা আপলোড বা সংরক্ষণ করি না।"
+      : "Works across the full archive. Your ticket number stays in your browser — we never upload or store it.",
   };
   return `<form class="checker-form" data-checker id="${id}" novalidate>
     <div class="input-row">
@@ -1091,7 +1096,7 @@ const FAQ_ITEMS = [
   ],
   [
     "Which draws do you cover?",
-    "Three daily draws: Nagaland Dear 1 PM, Sikkim Dear 6 PM, and Nagaland Dear 8 PM. The archive keeps a rolling 30 days, and every date can be opened directly from the archive page.",
+    "Three daily draws: Nagaland Dear 1 PM, Sikkim Dear 6 PM, and Nagaland Dear 8 PM. The archive keeps every published date, and each one can be opened directly from the archive page.",
   ],
   [
     "I found a mistake. How do I report it?",

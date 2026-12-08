@@ -223,14 +223,14 @@ ${breadcrumb([["/", "Home"], [path, "Daily update"]])}
         </div>
         <div class="side-card">
           <h3>${icon("ticket")} Check a ticket</h3>
-          <p class="checker-note" style="margin:0 0 10px">Compare all five prize tiers for any date in the last 30 days.</p>
+          <p class="checker-note" style="margin:0 0 10px">Compare all five prize tiers for any date in the archive.</p>
           <a class="btn btn-primary btn-small btn-block" href="/checker/">Open the checker</a>
         </div>
         <div class="side-card">
           <h3>${icon("calendar")} Permanent pages</h3>
           <div class="history-list">
             <a class="history-row" href="/yesterday/"><span>Yesterday</span><span class="mono">3 draws</span><b>${icon("arrow")}</b></a>
-            <a class="history-row" href="/results/"><span>Archive</span><span class="mono">30 days</span><b>${icon("arrow")}</b></a>
+            <a class="history-row" href="/results/"><span>Archive</span><span class="mono">${ARCHIVE_DATES.length} dates</span><b>${icon("arrow")}</b></a>
             <a class="history-row" href="/statistics/"><span>Statistics</span><span class="mono">numbers</span><b>${icon("arrow")}</b></a>
           </div>
         </div>

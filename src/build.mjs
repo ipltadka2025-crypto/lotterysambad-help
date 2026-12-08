@@ -146,7 +146,7 @@ for (const date of ARCHIVE_DATES) {
   const record = RECORDS.get(date);
   const page = datePage(date);
   if (page) {
-    writePage(`/results/${date}/`, page, record?.generatedAt?.slice(0, 10) || date, 0.8, "daily");
+    writePage(`/results/${date}/`, page, record?.generatedAt || date, 0.8, "daily");
   }
   if (record) {
     for (const slot of SLOTS) {
@@ -156,13 +156,14 @@ for (const date of ARCHIVE_DATES) {
         writePage(
           `/result/${date}/${slot}/`,
           html,
-          (record.slots[slot].verifiedAt || record.slots[slot].verification?.checkedAt || record.generatedAt || "").slice(0, 10) || date,
+          (record.slots[slot].verifiedAt || record.slots[slot].verification?.checkedAt || record.generatedAt || ""),
           0.8,
           "daily",
           [
             {
               loc: assetPaths(date, slot).webp,
               title: `Lottery Sambad ${SLOT[slot].label} result ${ddmmyyyy(date)}`,
+              caption: `Prize chart for the ${SLOT[slot].label} Lottery Sambad result on ${record.dateShort}: series ${record.slots[slot].series}, first prize ${record.slots[slot].first}.`,
             },
           ],
         );
@@ -211,7 +212,7 @@ for (const post of BLOG_POSTS) {
     post.updated,
     0.7,
     "monthly",
-    [{ loc: post.hero, title: post.title }],
+    [{ loc: post.hero, title: post.title, caption: post.description }],
   );
 }
 
@@ -229,13 +230,14 @@ for (const slot of SLOTS) {
   writePage(
     `/${slot}/`,
     html,
-    record?.generatedAt?.slice(0, 10) || BUILT_DAY,
+    record?.generatedAt || BUILT_DAY,
     0.95,
     "hourly",
     [
       {
         loc: assetPaths(LATEST_BY_SLOT[slot], slot).webp,
         title: `Lottery Sambad ${SLOT[slot].label} result chart`,
+        caption: `Latest ${SLOT[slot].label} Lottery Sambad result chart: series ${record?.slots?.[slot]?.series || "—"} ${record?.slots?.[slot]?.first || ""} for ${record?.dateShort || ""}.`,
       },
     ],
   );
@@ -245,7 +247,7 @@ const yesterdayHtml = yesterdayPage();
 writePage(
   "/yesterday/",
   yesterdayHtml,
-  RECORDS.get(YESTERDAY_DATE)?.generatedAt?.slice(0, 10) || BUILT_DAY,
+  RECORDS.get(YESTERDAY_DATE)?.generatedAt || BUILT_DAY,
   0.9,
   "daily",
 );
@@ -256,7 +258,7 @@ for (const date of dailyDates()) {
   writePage(
     `/daily/${date}/`,
     dailyPage(date),
-    record?.generatedAt?.slice(0, 10) || date,
+    record?.generatedAt || date,
     0.75,
     "daily",
   );
@@ -374,6 +376,15 @@ writeJson("data/stats.json", {
 /* ------------------------------------------------------------------ */
 
 const uniquePages = [...new Map(pages.map((p) => [p.route, p])).values()];
+/** Sitemaps accept date-only lastmod, but a full timestamp is a stronger
+ * freshness signal. Normalise both forms so date fallbacks stay valid. */
+function isoLastmod(value) {
+  if (!value) return BUILT_AT;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value === BUILT_DAY ? BUILT_AT : `${value}T00:00:00+05:30`;
+  }
+  return value;
+}
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${uniquePages
@@ -384,13 +395,13 @@ ${uniquePages
         (image) => `
     <image:image>
       <image:loc>${esc(canonical(image.loc))}</image:loc>
-      <image:title>${esc(image.title)}</image:title>
+      <image:title>${esc(image.title)}</image:title>${image.caption ? `\n      <image:caption>${esc(image.caption)}</image:caption>` : ""}
     </image:image>`,
       )
       .join("");
     return `  <url>
     <loc>${esc(canonical(p.route))}</loc>
-    <lastmod>${p.lastmod || BUILT_DAY}</lastmod>
+    <lastmod>${esc(isoLastmod(p.lastmod))}</lastmod>
     <changefreq>${p.changefreq}</changefreq>
     <priority>${p.priority.toFixed(1)}</priority>${images}
   </url>`;
@@ -409,7 +420,7 @@ writeFile(
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
     <loc>${SITE}/sitemap.xml</loc>
-    <lastmod>${BUILT_DAY}</lastmod>
+    <lastmod>${BUILT_AT}</lastmod>
   </sitemap>
 </sitemapindex>
 `,
@@ -528,6 +539,24 @@ writeFile(
   "_redirects",
   `# LOTTERYSAMBAD.HELP — sitemap aliases for Cloudflare Pages.
 
+# Legacy result slugs that still pick up impressions and stray links.
+/old /results/ 301
+/old/ /results/ 301
+/old-result /results/ 301
+/old-result/ /results/ 301
+/old-results /results/ 301
+/old-results/ /results/ 301
+/lottery-sambad-old-result /results/ 301
+/lottery-sambad-old-result/ /results/ 301
+/lottery-sambad-result-today-1pm /1pm/ 301
+/lottery-sambad-result-today-1pm/ /1pm/ 301
+/lottery-sambad-result-today-6pm /6pm/ 301
+/lottery-sambad-result-today-6pm/ /6pm/ 301
+/lottery-sambad-result-today-8pm /8pm/ 301
+/lottery-sambad-result-today-8pm/ /8pm/ 301
+/lottery-sambad-yesterday-result-8pm-6pm-1pm /yesterday/ 301
+/lottery-sambad-yesterday-result-8pm-6pm-1pm/ /yesterday/ 301
+
 /sitemap /sitemap.xml 200
 /sitemap/ /sitemap.xml 200
 /sitemap.xml/ /sitemap.xml 301
@@ -559,6 +588,17 @@ AddDefaultCharset UTF-8
   # www -> bare domain.
   RewriteCond %{HTTP_HOST} ^www\.lotterysambad\.help$ [NC]
   RewriteRule ^ https://lotterysambad.help%{REQUEST_URI} [L,R=301]
+
+  # Legacy result slugs. These are past-site URLs and exact-match queries that
+  # still get clicks; send them to the canonical hubs in one hop.
+  RewriteRule ^old/?$ /results/ [L,R=301]
+  RewriteRule ^old-result/?$ /results/ [L,R=301]
+  RewriteRule ^old-results/?$ /results/ [L,R=301]
+  RewriteRule ^lottery-sambad-old-result/?$ /results/ [L,R=301]
+  RewriteRule ^lottery-sambad-result-today-1pm/?$ /1pm/ [L,R=301]
+  RewriteRule ^lottery-sambad-result-today-6pm/?$ /6pm/ [L,R=301]
+  RewriteRule ^lottery-sambad-result-today-8pm/?$ /8pm/ [L,R=301]
+  RewriteRule ^lottery-sambad-yesterday-result-8pm-6pm-1pm/?$ /yesterday/ [L,R=301]
 
   # Sitemap aliases. WordPress-style paths are the usual thing people paste
   # into Search Console; send every dead variant to the canonical file so a

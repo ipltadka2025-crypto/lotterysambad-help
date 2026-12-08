@@ -202,7 +202,7 @@ function hubResultPanel(date, slot, draw) {
   return `<section class="section-tight" style="padding-bottom:0">
   <div class="hub-result" style="${slotStyle(slot)}">
     <a class="hub-result-img" href="${a.png}" download>
-      <img src="${thumb}" width="540" height="810" loading="eager" decoding="async" alt="${esc(meta.label)} ${esc(meta.state)} Lottery Sambad result chart for ${esc(shortDate(date))}: series ${esc(draw.series)}, first prize ${esc(draw.first)}">
+      <img src="${thumb}" width="540" height="810" loading="eager" fetchpriority="high" decoding="async" alt="${esc(meta.label)} ${esc(meta.state)} Lottery Sambad result chart for ${esc(shortDate(date))}: series ${esc(draw.series)}, first prize ${esc(draw.first)}">
     </a>
     <div class="hub-result-body">
       <div class="hub-result-top">
@@ -242,6 +242,7 @@ export function slotHubPage(slot) {
   if (!draw) return null;
   const record = RECORDS.get(date);
   const a = assetPaths(date, slot);
+  const heroImage = hasFile(a.thumb) ? a.thumb : a.png;
   const path = `/${slot}/`;
   const verifiedLabel = draw.verified
     ? `Gazette verified ${timeLabel(draw.verifiedAt)}`
@@ -372,6 +373,14 @@ ${pageHeroBlock({
     ogImage: `https://lotterysambad.help${a.og}`,
     ogType: "article",
     active: path,
+    preload: [
+      {
+        href: heroImage,
+        as: "image",
+        type: heroImage.endsWith(".webp") ? "image/webp" : "image/png",
+        fetchpriority: "high",
+      },
+    ],
     keywords: [
       `lottery sambad ${meta.label.toLowerCase()} result`,
       `lottery sambad ${meta.label.toLowerCase()} result today`,

@@ -38,6 +38,17 @@ function readHtml(rel) {
   return htmlCache.get(rel);
 }
 
+function decodeEntities(value) {
+  return String(value)
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ");
+}
+
 function isExternal(url) {
   return /^(?:[a-z]+:|\/\/)/i.test(url);
 }
@@ -124,6 +135,17 @@ for (const page of htmlFiles) {
   }
   if (!/<link\s+rel="canonical"/.test(html)) errors.push(`${page}: missing canonical`);
 
+  // SERP metadata is clamped in layout(), but a regression there should fail
+  // the build rather than quietly truncate in Google.
+  const titleText = decodeEntities(html.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "");
+  const descriptionText = decodeEntities(
+    html.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1] || "",
+  );
+  if (titleText.length > 60) errors.push(`${page}: title ${titleText.length} chars (max 60)`);
+  if (descriptionText.length > 155) {
+    errors.push(`${page}: description ${descriptionText.length} chars (max 155)`);
+  }
+
   // no leftover template markers
   if (/\$\{|\bundefined\b|\bNaN\b/.test(html)) {
     const sample = html.match(/\$\{|\bundefined\b|\bNaN\b/)?.[0];
@@ -144,8 +166,10 @@ for (const rel of relFiles.filter((file) => file.endsWith(".json"))) {
 const SITE_ORIGIN = "https://lotterysambad.help";
 
 function validIsoDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value);
+  if (!dateOnly && !dateTime) return false;
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
     date.getUTCFullYear() === year &&
@@ -220,6 +244,18 @@ if (sitemapXml) {
     if (!fileSet.has(target)) errors.push(`sitemap.xml: missing image ${target}`);
   }
 
+  // Every image entry needs a title and caption; Google uses both for image
+  // search snippets and the competitor ships empty alt text, so this is a
+  // deliberate edge rather than a schema nicety.
+  for (const block of sitemapXml.matchAll(/<image:image>([\s\S]*?)<\/image:image>/g)) {
+    if (!/<image:title>[^<]+<\/image:title>/.test(block[1])) {
+      errors.push("sitemap.xml: image entry missing <image:title>");
+    }
+    if (!/<image:caption>[^<]+<\/image:caption>/.test(block[1])) {
+      errors.push("sitemap.xml: image entry missing <image:caption>");
+    }
+  }
+
   notes.push(`sitemap: ${locs.length} pages, ${images.length} images`);
 }
 
@@ -241,6 +277,54 @@ if (fileSet.has("robots.txt")) {
     errors.push("robots.txt: missing Sitemap line");
   }
   if (/^Disallow:\s*\/sitemap/m.test(robots)) errors.push("robots.txt: sitemap is disallowed");
+}
+
+// Legacy slugs that should always 301 to a canonical hub. Keeping the list in
+// one place lets the QA gate catch a Cloudflare/Apache redirect drift.
+const LEGACY_ALIASES = [
+  ["old/", "results/"],
+  ["old-result/", "results/"],
+  ["old-results/", "results/"],
+  ["lottery-sambad-old-result/", "results/"],
+  ["lottery-sambad-result-today-1pm/", "1pm/"],
+  ["lottery-sambad-result-today-6pm/", "6pm/"],
+  ["lottery-sambad-result-today-8pm/", "8pm/"],
+  ["lottery-sambad-yesterday-result-8pm-6pm-1pm/", "yesterday/"],
+];
+
+if (fileSet.has("_redirects")) {
+  const redirects = fs.readFileSync(path.join(DIST, "_redirects"), "utf8");
+  const rules = redirects
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^\S+\s+\S+\s+301$/.test(line))
+    .map((line) => line.split(/\s+/));
+  for (const [from, to] of rules) {
+    if (!to.startsWith("/")) {
+      errors.push(`_redirects: ${from} has a relative target ${to}`);
+      continue;
+    }
+    const target = targetFile("index.html", to);
+    if (!fileSet.has(target)) errors.push(`_redirects: ${from} -> missing ${target}`);
+  }
+  for (const [alias] of LEGACY_ALIASES) {
+    if (!rules.some(([from]) => from === `/${alias}`)) {
+      errors.push(`_redirects: missing /${alias}`);
+    }
+  }
+} else {
+  errors.push("_redirects: missing");
+}
+
+if (fileSet.has(".htaccess")) {
+  const htaccess = fs.readFileSync(path.join(DIST, ".htaccess"), "utf8");
+  for (const [alias, target] of LEGACY_ALIASES) {
+    const slug = alias.replace(/\/$/, "");
+    const expected = `RewriteRule ^${slug}/?$ /${target} [L,R=301]`;
+    if (!htaccess.includes(expected)) errors.push(`.htaccess: missing rule for ${slug}`);
+  }
+} else {
+  errors.push(".htaccess: missing");
 }
 
 // manifest targets

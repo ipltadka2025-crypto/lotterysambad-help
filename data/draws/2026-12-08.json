@@ -336,12 +336,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-08T18:16:21+05:30"
-      }
+        "ok": true,
+        "series": "89E",
+        "seriesMatch": true,
+        "first": "23537",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 119,
+        "fourTotal": 120,
+        "fourRatio": 0.992,
+        "ocrItems": 84,
+        "checkedAt": "2026-12-09T11:21:34+05:30",
+        "pdfBytes": 913840
+      },
+      "verifiedAt": "2026-12-09T11:21:34+05:30"
     },
     "8pm": {
       "slot": "8pm",

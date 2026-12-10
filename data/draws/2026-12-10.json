@@ -336,12 +336,24 @@
       "source": "nagalandlottery.in published result (gazette verification pending)",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-10T21:21:16+05:30"
-      }
+        "ok": true,
+        "series": "98L",
+        "seriesMatch": true,
+        "first": "04845",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 117,
+        "fourTotal": 120,
+        "fourRatio": 0.975,
+        "ocrItems": 81,
+        "checkedAt": "2026-12-11T04:46:27+05:30",
+        "pdfBytes": 916286
+      },
+      "verifiedAt": "2026-12-11T04:46:27+05:30"
     },
     "8pm": {
       "slot": "8pm",

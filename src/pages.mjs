@@ -331,7 +331,7 @@ export function homePage() {
   <div class="wrap">
     <div class="two-col brief">
       <div class="prose">
-        <span class="eyebrow">Updated <time datetime="${attr(index.generatedAt)}">${esc(index.generatedAtLabel || `${timeLabel(index.generatedAt)} IST`)}</time></span>
+        <span class="eyebrow">Data through <time datetime="${attr(LATEST_RECORD?.generatedAt || index.generatedAt)}">${esc(prettyDate(LATEST_DATE))}</time></span>
         <h2>Lottery Sambad result ${esc(record.dateLabel)}: the full picture</h2>
         <p>Every Lottery Sambad day carries three separate draws, and they do not share numbers. On ${esc(record.weekday)}, ${esc(record.dateLabel)}, the published results are <span data-live-published-line>${publishedLine}</span>. Each draw has its own series letter, its own five-digit first prize, ten second-prize numbers and a full 2nd–5th prize table. Treat them as three different lotteries that happen to run on the same day.</p>
         <p><span data-live-next>${nextDrawText}</span> Results usually appear 15–45 minutes after a draw closes, and the board above refreshes automatically, so there is no need to reload this page repeatedly or chase screenshots on social media. If you only need one number, the <a href="/checker/">free ticket checker</a> compares your five digits against all five prize tiers in a single step.</p>
@@ -365,7 +365,7 @@ export function homePage() {
       <div class="board-title">
         <span class="board-eyebrow"><span class="live-dot gold"></span> Lottery Sambad · ${esc(record.weekday)}</span>
         <h1>Lottery Sambad result <em>${esc(record.dateLabel)}</em></h1>
-        <p class="board-sub"><span data-live-count>${todaySlots.length}</span> of 3 draws published · updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</p>
+        <p class="board-sub"><span data-live-count>${todaySlots.length}</span> of 3 draws published · data through ${esc(prettyDate(LATEST_DATE))}</p>
       </div>
       <div class="countdown board-countdown" data-countdown>
         <span class="live-dot gold"></span>
@@ -398,7 +398,7 @@ ${posterWall}
       <a class="quick-card" href="/8pm/"><span class="ic">${icon("moon")}</span><span><b>8 PM result</b><span>Nagaland · today</span></span></a>
       <a class="quick-card" href="/yesterday/"><span class="ic">${icon("calendar")}</span><span><b>Yesterday</b><span>All three draws</span></span></a>
     </div>
-    <p class="fresh-line">${icon("clock")} Page updated <strong>${esc(index.generatedAtLabel || timeLabel(index.generatedAt) || prettyDate(date))}</strong> · Guides reviewed <strong>${esc(prettyDate(BLOG_POSTS[0]?.updated || date))}</strong> · <a href="/daily/">Today's daily update</a></p>
+    <p class="fresh-line">${icon("clock")} Data through <strong>${esc(prettyDate(LATEST_DATE))}</strong> · Page built <strong>${esc(timeLabel(index.generatedAt))}</strong> · Guides reviewed <strong>${esc(prettyDate(BLOG_POSTS[0]?.updated || date))}</strong> · <a href="/daily/">Today's daily update</a></p>
   </div>
 </section>
 

@@ -270,8 +270,11 @@ def main() -> int:
         )
     all_dates.sort(key=lambda r: r["date"], reverse=True)
 
+    latest_date = all_dates[0]["date"] if all_dates else today.isoformat()
     meta_core = {
         "today": today.isoformat(),
+        "latestDate": latest_date,
+        "dataThrough": latest_date,
         "totalDates": len(all_dates),
         "totalDraws": sum(r["slotCount"] for r in all_dates),
         "dates": all_dates,
@@ -283,12 +286,12 @@ def main() -> int:
             previous_meta = json.loads(index_path.read_text(encoding="utf-8"))
         except Exception:
             previous_meta = {}
-    if (
-        previous_meta.get("generatedAt")
-        and all(previous_meta.get(k) == v for k, v in meta_core.items())
-    ):
-        # Nothing changed: keep the original timestamp so scheduled runs are
-        # byte-for-byte idempotent and do not create empty commits.
+    # `today` is the calendar date; `generatedAt` is when the underlying draw
+    # data last changed. A midnight rollover alone must not make the site claim
+    # that yesterday's results were "updated today".
+    stable_core = {k: v for k, v in meta_core.items() if k != "today"}
+    previous_stable = {k: previous_meta.get(k) for k in stable_core}
+    if previous_meta.get("generatedAt") and previous_stable == stable_core:
         meta = {**previous_meta, **meta_core}
     else:
         meta = {
@@ -298,14 +301,19 @@ def main() -> int:
         }
     index_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # latest.json for client-side freshness polling
-    latest_path = DRAWS / f"{today.isoformat()}.json"
-    if not latest_path.exists():
-        available = sorted(DRAWS.glob("*.json"))
-        latest_path = available[-1] if available else latest_path
-    if latest_path.exists():
+    # latest.json for client-side freshness polling: always the newest record
+    # that actually has at least one draw, never an empty "today" placeholder.
+    latest_path = None
+    for path in sorted(DRAWS.glob("*.json"), reverse=True):
+        try:
+            candidate = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if candidate.get("slotCount", 0) > 0 and candidate.get("slots"):
+            latest_path = path
+            break
+    if latest_path:
         latest = json.loads(latest_path.read_text(encoding="utf-8"))
-        latest["generatedAt"] = meta["generatedAt"]
         (DATA / "latest.json").write_text(json.dumps(latest, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"Fetched {len(summary)} dates, {meta['totalDraws']} draws total")

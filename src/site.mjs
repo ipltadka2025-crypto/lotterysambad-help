@@ -330,8 +330,10 @@ const LATEST_RECORD = RECORDS.get(LATEST_DATE);
 const LATEST_BY_SLOT = Object.fromEntries(
   SLOTS.map((s) => [s, DATES.find((d) => RECORDS.get(d)?.slots?.[s]) || null]),
 );
-const TODAY = latest.today || LATEST_DATE;
-const TODAY_RECORD = RECORDS.get(TODAY) || LATEST_RECORD;
+// The calendar date is not the newest data date. Keep them separate so a
+// midnight rebuild never presents yesterday's file as today's result.
+const TODAY = istDateString();
+const TODAY_RECORD = RECORDS.get(TODAY) || null;
 
 /*
  * Evergreen hubs (/1pm/, /6pm/, /8pm/, /yesterday/, /daily/) date themselves
@@ -459,7 +461,7 @@ function header(lang = "en", active = "") {
   <div class="wrap topbar-in">
     <div class="topbar-left">
       <span class="live-dot"></span>
-      <span><strong>Updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt))}</strong></span>
+      <span><strong>Data through ${esc(prettyDate(LATEST_DATE))}</strong></span>
     </div>
     <div class="topbar-right">
       <a href="/about/#sources">Official sources</a>
@@ -560,7 +562,7 @@ function footer(lang = "en") {
     </div>
     <div class="footer-bottom">
       <p><strong>${SITE_NAME}</strong> is an independent result archive. We are not affiliated with, endorsed by, or operated by the Nagaland State Lotteries, Sikkim State Lotteries, or any government body. We do not sell lottery tickets and never ask for money to release a prize. Results are transcribed from official gazettes and provided for information only — always confirm with the official source. Lottery participation is restricted to adults 18+ and is prohibited in several Indian states. Play responsibly.</p>
-      <p class="footer-updated">Results last updated ${esc(index.generatedAtLabel || timeLabel(index.generatedAt) || LATEST_DATE)} · Archive covers ${ARCHIVE_DATES.length} dates through ${esc(prettyDate(LATEST_DATE))} · <a href="/blog/">Guides updated 4 December 2026</a></p>
+      <p class="footer-updated">Results through ${esc(prettyDate(LATEST_DATE))} · Page built ${esc(timeLabel(STATS.generatedAt))} · Archive covers ${ARCHIVE_DATES.length} dates · <a href="/blog/">Guides updated 4 December 2026</a></p>
       <span class="age-badge">18+</span>
     </div>
   </div>

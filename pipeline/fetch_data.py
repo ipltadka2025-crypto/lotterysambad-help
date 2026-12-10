@@ -7,6 +7,7 @@ The feed is cross-checked against official gazette PDFs by verify_official.py.
 from __future__ import annotations
 
 import argparse
+import html as html_lib
 import json
 import re
 import sys
@@ -163,6 +164,138 @@ def validate(payload: dict, iso: str, slot: str) -> tuple[dict | None, list[str]
     return (draw if first else None), issues
 
 
+def published_page_url(slot: str) -> str:
+    return f"https://nagalandlottery.in/today-{slot}"
+
+
+def infer_draw_meta(iso: str, slot: str) -> tuple[str, str]:
+    """Use the previous same-weekday draw for the weekly name and number.
+
+    The weekly lotteries keep their name and increment once a week. When the
+    previous week is in the archive this is exact; if a week is missing we skip
+    the inferred number rather than print a guess.
+    """
+    day = date.fromisoformat(iso)
+    best: tuple[date, dict] | None = None
+    for path in DRAWS.glob("*.json"):
+        try:
+            rec = json.loads(path.read_text(encoding="utf-8"))
+            rec_date = date.fromisoformat(rec["date"])
+            draw = (rec.get("slots") or {}).get(slot) or {}
+        except Exception:
+            continue
+        if rec_date >= day or rec_date.weekday() != day.weekday() or not draw:
+            continue
+        if best is None or rec_date > best[0]:
+            best = (rec_date, draw)
+    if not best:
+        return "", ""
+    prev_date, prev = best
+    weeks = (day - prev_date).days // 7
+    name = str(prev.get("drawName") or "")
+    try:
+        number = str(int(str(prev.get("drawNumber"))) + weeks)
+    except (TypeError, ValueError):
+        number = ""
+    return name, number
+
+
+def page_text(raw: str) -> str:
+    text = re.sub(r"<script.*?</script>", " ", raw, flags=re.S | re.I)
+    text = re.sub(r"<style.*?</style>", " ", text, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = html_lib.unescape(text)
+    return re.sub(r"\s+", " ", text)
+
+
+def published_draw(iso: str, slot: str) -> tuple[dict | None, list[str]]:
+    """Read the full result from a published result page.
+
+    This is the fallback for the days when the upstream JSON feed is broken.
+    It only accepts the exact date requested and only returns a draw when the
+    complete 10/10/10/100 prize table is present. Verification against the
+    official gazette still happens separately, so the draw stays "pending"
+    until the OCR pass confirms it.
+    """
+    url = published_page_url(slot)
+    try:
+        res = SESSION.get(url, timeout=30)
+        res.raise_for_status()
+    except Exception as exc:  # noqa: BLE001
+        return None, [f"published page unavailable: {exc}"]
+
+    text = page_text(res.text)
+    stamp = date.fromisoformat(iso).strftime("%d.%m.%Y")
+    marker = re.search(rf"Winning Numbers\s*[-–—]\s*{re.escape(stamp)}", text)
+    if not marker:
+        return None, [f"published page has no result for {stamp}"]
+
+    block = text[marker.end() :]
+    stop = block.find("Tickets for")
+    if stop != -1:
+        block = block[:stop]
+    for label in ("NOTE", "Recent Results", "Information"):
+        cut = block.find(label)
+        if cut != -1:
+            block = block[:cut]
+
+    first_match = re.search(
+        r"1st Prize.{0,60}?(\d{2})\s*([A-Z])\s*(\d{5})", block, re.S
+    )
+    if not first_match:
+        return None, ["published page: first prize not found"]
+    series = first_match.group(1) + first_match.group(2)
+    first = first_match.group(3)
+
+    def slice_between(start: str, end: str | None) -> str:
+        i = block.find(start)
+        if i == -1:
+            return ""
+        j = block.find(end, i) if end else len(block)
+        return block[i:j]
+
+    second = re.findall(r"\b\d{5}\b", slice_between("2nd Prize", "3rd Prize"))
+    third = re.findall(r"\b\d{4}\b", slice_between("3rd Prize", "4th Prize"))
+    fourth = re.findall(r"\b\d{4}\b", slice_between("4th Prize", "5th Prize"))
+    fifth = re.findall(r"\b\d{4}\b", slice_between("5th Prize", None))
+
+    issues: list[str] = []
+    for tier, values, count in (
+        ("2nd", second, 10),
+        ("3rd", third, 10),
+        ("4th", fourth, 10),
+        ("5th", fifth, 100),
+    ):
+        if len(values) != count:
+            issues.append(f"published page {tier}: got {len(values)}/{count}")
+        elif len(set(values)) != count:
+            issues.append(f"published page {tier}: duplicate numbers")
+    if issues:
+        return None, issues
+
+    name, number = infer_draw_meta(iso, slot)
+    payload = {
+        "status": "ok",
+        "date": iso,
+        "slot": slot,
+        "series": series,
+        "1st": first,
+        "consolation": first,
+        "2nd": second,
+        "3rd": third,
+        "4th": fourth,
+        "5th": fifth,
+        "name": name,
+        "draw": number,
+    }
+    draw, issues = validate(payload, iso, slot)
+    if draw is None:
+        return None, issues
+    draw["feedUrl"] = url
+    draw["source"] = "nagalandlottery.in published result (gazette verification pending)"
+    return draw, issues
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--days", type=int, default=30, help="calendar days including today")
@@ -199,12 +332,17 @@ def main() -> int:
                     continue
             url = FEED.format(slot=slot, iso=iso)
             payload = fetch_json(url)
-            if payload is None:
-                continue
-            (RAW / f"{slot}-{iso}.json").write_text(
-                json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
-            draw, issues = validate(payload, iso, slot)
+            draw = None
+            issues: list[str] = []
+            if payload is not None:
+                (RAW / f"{slot}-{iso}.json").write_text(
+                    json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+                draw, issues = validate(payload, iso, slot)
+            if draw is None and iso == today.isoformat():
+                draw, issues = published_draw(iso, slot)
+                if draw:
+                    print(f"  + {iso} {slot}: published-page fallback")
             if draw is None:
                 continue
             if issues:

@@ -336,12 +336,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-15T18:16:25+05:30"
-      }
+        "ok": true,
+        "series": "99G",
+        "seriesMatch": true,
+        "first": "91169",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 113,
+        "fourTotal": 120,
+        "fourRatio": 0.942,
+        "ocrItems": 88,
+        "checkedAt": "2026-12-16T04:46:38+05:30",
+        "pdfBytes": 921836
+      },
+      "verifiedAt": "2026-12-16T04:46:38+05:30"
     },
     "8pm": {
       "slot": "8pm",

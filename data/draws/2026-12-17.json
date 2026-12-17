@@ -161,12 +161,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-17T13:11:26+05:30"
-      }
+        "ok": true,
+        "series": "71D",
+        "seriesMatch": true,
+        "first": "27823",
+        "firstMatch": true,
+        "secondMatches": 9,
+        "secondTotal": 10,
+        "secondRatio": 0.9,
+        "fourMatches": 117,
+        "fourTotal": 120,
+        "fourRatio": 0.975,
+        "ocrItems": 192,
+        "checkedAt": "2026-12-18T00:01:35+05:30",
+        "pdfBytes": 866003
+      },
+      "verifiedAt": "2026-12-18T00:01:35+05:30"
     },
     "6pm": {
       "slot": "6pm",
@@ -487,12 +499,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-17T20:11:30+05:30"
-      }
+        "ok": true,
+        "series": "44A",
+        "seriesMatch": true,
+        "first": "98197",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 118,
+        "fourTotal": 120,
+        "fourRatio": 0.983,
+        "ocrItems": 192,
+        "checkedAt": "2026-12-18T00:01:44+05:30",
+        "pdfBytes": 494591
+      },
+      "verifiedAt": "2026-12-18T00:01:44+05:30"
     }
   },
   "slotCount": 3,

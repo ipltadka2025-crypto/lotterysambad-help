@@ -1,21 +1,22 @@
 {
-  "generatedAt": "2026-12-17T13:11:25+05:30",
-  "generatedAtLabel": "17 Dec 2026, 01:11 PM IST",
+  "generatedAt": "2026-12-17T18:30:24+05:30",
+  "generatedAtLabel": "17 Dec 2026, 06:30 PM IST",
   "today": "2026-12-17",
   "latestDate": "2026-12-17",
   "dataThrough": "2026-12-17",
   "totalDates": 83,
-  "totalDraws": 245,
+  "totalDraws": 246,
   "dates": [
     {
       "date": "2026-12-17",
       "dateLabel": "17 December 2026",
       "dateShort": "17 Dec 2026",
       "weekday": "Thursday",
-      "slotCount": 1,
+      "slotCount": 2,
       "complete": false,
       "slots": [
-        "1pm"
+        "1pm",
+        "6pm"
       ]
     },
     {

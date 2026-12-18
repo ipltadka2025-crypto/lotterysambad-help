@@ -336,12 +336,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-18T18:16:30+05:30"
-      }
+        "ok": true,
+        "series": "84E",
+        "seriesMatch": true,
+        "first": "34863",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 119,
+        "fourTotal": 120,
+        "fourRatio": 0.992,
+        "ocrItems": 70,
+        "checkedAt": "2026-12-19T05:01:34+05:30",
+        "pdfBytes": 921503
+      },
+      "verifiedAt": "2026-12-19T05:01:34+05:30"
     },
     "8pm": {
       "slot": "8pm",

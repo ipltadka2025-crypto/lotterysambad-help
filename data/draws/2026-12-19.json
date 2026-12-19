@@ -161,12 +161,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-19T13:11:24+05:30"
-      }
+        "ok": true,
+        "series": "65E",
+        "seriesMatch": true,
+        "first": "12666",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 117,
+        "fourTotal": 120,
+        "fourRatio": 0.975,
+        "ocrItems": 190,
+        "checkedAt": "2026-12-19T22:53:59+05:30",
+        "pdfBytes": 896306
+      },
+      "verifiedAt": "2026-12-19T22:53:59+05:30"
     },
     "6pm": {
       "slot": "6pm",
@@ -487,12 +499,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-19T20:16:24+05:30"
-      }
+        "ok": true,
+        "series": "95H",
+        "seriesMatch": true,
+        "first": "83026",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 117,
+        "fourTotal": 120,
+        "fourRatio": 0.975,
+        "ocrItems": 186,
+        "checkedAt": "2026-12-19T22:54:08+05:30",
+        "pdfBytes": 848106
+      },
+      "verifiedAt": "2026-12-19T22:54:08+05:30"
     }
   },
   "slotCount": 3,

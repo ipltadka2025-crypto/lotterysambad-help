@@ -336,12 +336,24 @@
       "source": "lotterysambad.tv feed",
       "valid": true,
       "issues": [],
-      "verified": false,
+      "verified": true,
       "verification": {
-        "ok": false,
-        "reason": "official PDF not available",
-        "checkedAt": "2026-12-20T18:16:43+05:30"
-      }
+        "ok": true,
+        "series": "89J",
+        "seriesMatch": true,
+        "first": "39338",
+        "firstMatch": true,
+        "secondMatches": 10,
+        "secondTotal": 10,
+        "secondRatio": 1.0,
+        "fourMatches": 120,
+        "fourTotal": 120,
+        "fourRatio": 1.0,
+        "ocrItems": 77,
+        "checkedAt": "2026-12-21T03:21:46+05:30",
+        "pdfBytes": 915464
+      },
+      "verifiedAt": "2026-12-21T03:21:46+05:30"
     },
     "8pm": {
       "slot": "8pm",
